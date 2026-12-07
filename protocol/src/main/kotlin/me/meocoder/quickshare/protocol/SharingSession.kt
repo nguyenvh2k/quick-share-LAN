@@ -24,18 +24,21 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
         var committed = false
         try {
             observer.stage("Đang thiết lập kết nối bảo mật…")
-            val request = O.OfflineFrame.parseFrom(wire.read())
+            val request = O.OfflineFrame.parseFrom(wire.readOrNull() ?: throw EmptyIncomingConnection())
             if (request.version != O.OfflineFrame.Version.V1 ||
                 request.v1.type != O.V1Frame.FrameType.CONNECTION_REQUEST ||
                 !request.v1.hasConnectionRequest()) throw ProtocolException("Expected connection request")
             val peerName = DiscoveryRecord.deviceName(request.v1.connectionRequest.endpointInfo.toByteArray())
                 ?: "Thiết bị Quick Share"
+            observer.stage("Đang bắt tay bảo mật với thiết bị gửi…")
             val keys = Handshake.server(wire)
             acceptConnection()
             readConnectionResponse()
             SecurePipe(wire, keys).use { secure ->
                 pipe = secure
+                observer.stage("Đang xác thực phiên chia sẻ…")
                 pair(secure)
+                observer.stage("Đang nhận danh sách tệp…")
                 val intro = nextShare(secure)
                 if (intro.v1.type != P.V1Frame.FrameType.INTRODUCTION || !intro.v1.hasIntroduction())
                     throw ProtocolException("Expected introduction")
@@ -119,11 +122,13 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
                     .setEndpointInfo(DiscoveryRecord.endpointInfo(name).bs())
                     .setNonce(SecureRandom().nextInt()).addMediums(O.ConnectionRequestFrame.Medium.WIFI_LAN)
                     .setKeepAliveIntervalMillis(5_000).setKeepAliveTimeoutMillis(45_000))).toByteArray())
+            observer.stage("Đang bắt tay bảo mật với thiết bị nhận…")
             val keys = Handshake.client(wire)
             readConnectionResponse()
             acceptConnection()
             SecurePipe(wire, keys).use { secure ->
                 pipe = secure
+                observer.stage("Đang xác thực phiên chia sẻ…")
                 pair(secure)
                 val introduction = P.IntroductionFrame.newBuilder()
                 files.forEach { outgoing ->
@@ -132,6 +137,7 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
                         .setPayloadId(file.id).setName(file.name).setSize(file.size)
                         .setMimeType(file.mime).setType(fileType(file.mime)))
                 }
+                observer.stage("Đang gửi danh sách tệp…")
                 sendShare(secure, P.V1Frame.newBuilder().setType(P.V1Frame.FrameType.INTRODUCTION)
                     .setIntroduction(introduction))
                 val offer = Offer(peerName, keys.pin, files.map { it.file })
@@ -150,7 +156,8 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
                 var sent = 0L
                 observer.progress(sent, offer.totalBytes)
                 val buffer = ByteArray(32 * 1024)
-                for (outgoing in files) {
+                for ((index, outgoing) in files.withIndex()) {
+                    observer.stage("Đang gửi tệp ${index + 1}/${files.size}…")
                     val file = outgoing.file
                     var offset = 0L
                     outgoing.open().use { input ->
@@ -169,7 +176,15 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
                     }
                     secure.chunk(file, O.PayloadTransferFrame.PayloadHeader.PayloadType.FILE,
                         offset, byteArrayOf(), true)
-                    secure.awaitAck(file)
+                }
+                // Receipts can be delayed or reordered. Never block the next file on an ACK.
+                // Still require every receipt before reporting a successful batch.
+                observer.stage("Đang chờ xác nhận ${files.size} tệp…")
+                val receiptDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(45)
+                for ((index, outgoing) in files.withIndex()) {
+                    checkActive()
+                    observer.stage("Đang kiểm tra xác nhận tệp ${index + 1}/${files.size}…")
+                    secure.awaitAck(outgoing.file, receiptDeadline)
                 }
                 runCatching { secure.send(O.V1Frame.newBuilder().setType(O.V1Frame.FrameType.DISCONNECTION)
                     .setDisconnection(O.DisconnectionFrame.newBuilder())) }

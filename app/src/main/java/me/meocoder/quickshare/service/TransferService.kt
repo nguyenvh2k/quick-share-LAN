@@ -23,6 +23,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import me.meocoder.quickshare.protocol.EmptyIncomingConnection
 import me.meocoder.quickshare.protocol.DiscoveryRecord
 import me.meocoder.quickshare.protocol.Offer
 import me.meocoder.quickshare.protocol.OutgoingFile
@@ -196,6 +197,7 @@ class TransferService : Service() {
         }
     }
     private fun runTransfer(op: Operation, sending: Boolean, action: (TransferObserver) -> Unit) {
+        val previous = TransferStateStore.state.value
         TransferStateStore.update { it.copy(busy = true, sending = sending, bytes = 0, total = 0, bytesPerSecond = 0,
             offer = null, saved = emptyList(), message = "Đang kết nối…") }
         worker.execute {
@@ -242,9 +244,13 @@ class TransferService : Service() {
                         }
                     }
                 })
+            } catch (e: EmptyIncomingConnection) {
+                // A TCP discovery probe is not a file transfer. Preserve the last real result.
+                TransferStateStore.update { it.copy(message = previous.message, saved = previous.saved,
+                    bytes = previous.bytes, total = previous.total, sending = previous.sending) }
             } catch (e: Exception) {
                 TransferStateStore.update { it.copy(message = if (op.cancelled || e is InterruptedException)
-                    "Đã hủy truyền tệp" else e.message ?: "Truyền tệp thất bại") }
+                    "Đã hủy truyền tệp" else "Lỗi ở bước: ${it.message}. ${e.javaClass.simpleName}: ${e.message ?: "Kết nối bị đóng"}") }
             } finally {
                 op.cancel()
                 if (wake.isHeld) wake.release()

@@ -6,6 +6,8 @@ import java.io.DataOutputStream
 import java.io.IOException
 import java.net.Socket
 
+class EmptyIncomingConnection : IOException("Incoming connection closed before sending data")
+
 class ProtocolException(message: String) : IOException(message)
 
 /** Check the length before allocation. Closing interrupts both directions. */
@@ -17,7 +19,14 @@ class WireConnection(private val socket: Socket) : Closeable {
         socket.tcpNoDelay = true
     }
     fun read(): ByteArray {
-        val size = input.readInt()
+        return readOrNull() ?: throw java.io.EOFException("Peer closed connection")
+    }
+    /** Null only for a clean EOF before any header byte; truncated frames still fail. */
+    fun readOrNull(): ByteArray? {
+        val first = input.read()
+        if (first == -1) return null
+        val size = (first shl 24) or (input.readUnsignedByte() shl 16) or
+            (input.readUnsignedByte() shl 8) or input.readUnsignedByte()
         if (size !in 1..MAX_FRAME) throw ProtocolException("Invalid frame length: $size")
         return ByteArray(size).also(input::readFully)
     }

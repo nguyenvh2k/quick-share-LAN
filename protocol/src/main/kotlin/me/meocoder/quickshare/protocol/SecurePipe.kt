@@ -100,7 +100,10 @@ internal class SecurePipe(private val wire: WireConnection, keys: SessionKeys) :
             .setPayloadTransfer(O.PayloadTransferFrame.newBuilder()
                 .setPacketType(O.PayloadTransferFrame.PacketType.DATA)
                 .setPayloadHeader(O.PayloadTransferFrame.PayloadHeader.newBuilder()
-                    .setId(file.id).setType(type).setTotalSize(file.size))
+                    .setId(file.id).setType(type).setTotalSize(file.size).apply {
+                        if (type == O.PayloadTransferFrame.PayloadHeader.PayloadType.FILE)
+                            setFileName(file.name)
+                    })
                 .setPayloadChunk(O.PayloadTransferFrame.PayloadChunk.newBuilder()
                     .setFlags(if (last) 1 else 0).setOffset(offset).setBody(bytes.bs()))))
     }
@@ -112,8 +115,7 @@ internal class SecurePipe(private val wire: WireConnection, keys: SessionKeys) :
                 .setPayloadHeader(O.PayloadTransferFrame.PayloadHeader.newBuilder()
                     .setId(header.id).setTotalSize(-1))))
     }
-    fun awaitAck(file: SharedFile) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(45)
+    fun awaitAck(file: SharedFile, deadline: Long = System.nanoTime() + TimeUnit.SECONDS.toNanos(45)) {
         while (!closed) {
             if (acknowledgements.remove(file.id)) return
             error?.let { throw it }

@@ -245,4 +245,18 @@ class ProtocolTest {
             }
         }
     }
+    @Test fun emptyProbeIsDistinctFromTruncatedFrame() {
+        for (partial in listOf(false, true)) {
+            ServerSocket(0).use { listener ->
+                Socket("127.0.0.1", listener.localPort).use { client ->
+                    WireConnection(listener.accept()).use { wire ->
+                        if (partial) client.getOutputStream().apply { write(0); flush() }
+                        client.shutdownOutput()
+                        if (partial) assertThrows(java.io.EOFException::class.java) { wire.readOrNull() }
+                        else assertNull(wire.readOrNull())
+                    }
+                }
+            }
+        }
+    }
 }
