@@ -88,6 +88,14 @@ class MainActivity : ComponentActivity() {
                                 style = MaterialTheme.typography.bodySmall)
                             Text("Bật Debug trước khi thử gửi/nhận. Log được lưu cả khi đóng app; không cần USB debugging.",
                                 style = MaterialTheme.typography.bodySmall)
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text("Thử nhận từ tablet qua BLE", Modifier.weight(1f))
+                                Switch(checked = state.bleOnlyReceive, enabled = !state.busy,
+                                    onCheckedChange = viewModel::setBleOnlyReceive)
+                            }
+                            Text("Hiện tên bắt đầu bằng BLE để chọn đúng bộ nhận Bluetooth. " +
+                                "Chế độ này tạm ẩn quảng bá nhận qua LAN; tắt để máy tính tìm lại như trước.",
+                                style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = { settingsOpen = false; logsOpen = true }) { Text("Xem log Debug") }
                             TextButton(enabled = !exportingLogs, onClick = { exportLogs() }) {
                                 Text(if (exportingLogs) "Đang xuất log…" else "Chia sẻ file log")

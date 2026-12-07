@@ -105,6 +105,8 @@ internal object DiagnosticLog {
     private fun environment(): String = buildString {
         val version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull()
         appendLine("app=$version manufacturer=${Build.MANUFACTURER} model=${Build.MODEL} Android=${Build.VERSION.RELEASE} sdk=${Build.VERSION.SDK_INT} targetSdk=${app.applicationInfo.targetSdkVersion}")
+        appendLine("receiveMode=" + if (app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+            .getBoolean(me.meocoder.quickshare.service.TransferService.BLE_ONLY_SETTING, false)) "BLE_ONLY" else "LAN_AND_BLE")
         if (Build.VERSION.SDK_INT >= 37 && app.applicationInfo.targetSdkVersion < 37)
             appendLine("lanPermissionMode=legacy-target; LAN access uses INTERNET implicit grant (ACCESS_LOCAL_NETWORK not declared/requested)")
         val permissions = buildList {

@@ -29,13 +29,15 @@ internal class BleReceiver(private val context: Context, endpointId: String, nam
     private val closed = AtomicBoolean()
     private val control = Executors.newSingleThreadExecutor { task -> Thread(task, "quickshare-ble-control").apply { isDaemon = true } }
     private val peers = mutableMapOf<BluetoothDevice, Peer>()
-    private val fromPeripheral = BluetoothGattCharacteristic(FROM, BluetoothGattCharacteristic.PROPERTY_NOTIFY, 0).apply {
+    private val fromPeripheral = BluetoothGattCharacteristic(FROM,
+        BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_INDICATE,
+        BluetoothGattCharacteristic.PERMISSION_READ).apply {
         addDescriptor(BluetoothGattDescriptor(CCCD, BluetoothGattDescriptor.PERMISSION_READ or BluetoothGattDescriptor.PERMISSION_WRITE))
     }
     private inner class Peer(val device: BluetoothDevice) : Closeable {
         val weave = BleWeave()
         @Volatile var mtu = 23
-        @Volatile var subscribed = false
+        @Volatile var subscription = BleSubscription.DISABLED
         var started = false
         val chunks = ArrayBlockingQueue<ByteArray>(4)
         val stopped = AtomicBoolean()
@@ -82,17 +84,18 @@ internal class BleReceiver(private val context: Context, endpointId: String, nam
             }
         }
         fun notify(packet: ByteArray) {
-            if (closed.get() || stopped.get() || !subscribed) throw IOException("BLE notifications unavailable")
+            val mode = subscription
+            if (closed.get() || stopped.get() || !mode.enabled) throw IOException("BLE notifications unavailable")
             val result = CompletableFuture<Int>()
             notification = result
             val gatt = server ?: throw IOException("BLE receiver closed")
             val accepted = if (Build.VERSION.SDK_INT >= 33) {
-                gatt.notifyCharacteristicChanged(device, fromPeripheral, false, packet) == BluetoothStatusCodes.SUCCESS
+                gatt.notifyCharacteristicChanged(device, fromPeripheral, mode.confirm, packet) == BluetoothStatusCodes.SUCCESS
             } else {
                 @Suppress("DEPRECATION")
                 fromPeripheral.value = packet
                 @Suppress("DEPRECATION")
-                gatt.notifyCharacteristicChanged(device, fromPeripheral, false)
+                gatt.notifyCharacteristicChanged(device, fromPeripheral, mode.confirm)
             }
             val status = try { if (accepted) result.get(5, TimeUnit.SECONDS) else BluetoothGatt.GATT_FAILURE }
                 catch (_: Exception) { throw IOException("BLE notification timed out or disconnected") }
@@ -108,7 +111,10 @@ internal class BleReceiver(private val context: Context, endpointId: String, nam
     }
     private val callback = object : BluetoothGattServerCallback() {
         override fun onServiceAdded(status: Int, service: BluetoothGattService) {
-            if (status == BluetoothGatt.GATT_SUCCESS && !closed.get()) startAdvertising()
+            if (status == BluetoothGatt.GATT_SUCCESS && !closed.get()) {
+                report("BLE RX SERVICE READY characteristics=${service.characteristics.size} outgoing=notify+indicate")
+                startAdvertising()
+            }
             else report("BLE RX service rejected status=$status")
         }
         override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {
@@ -124,25 +130,31 @@ internal class BleReceiver(private val context: Context, endpointId: String, nam
             }
         }
         override fun onMtuChanged(device: BluetoothDevice, mtu: Int) {
+            report("BLE RX MTU size=$mtu")
             synchronized(peers) { peers[device]?.mtu = mtu.coerceIn(23, 517) }
         }
         override fun onCharacteristicReadRequest(device: BluetoothDevice, requestId: Int, offset: Int,
             characteristic: BluetoothGattCharacteristic) {
+            report("BLE RX READ slot=${characteristic.uuid == SLOT} offset=$offset")
             if (characteristic.uuid != SLOT || offset !in 0..advertisement.size) {
                 server?.sendResponse(device, requestId, BluetoothGatt.GATT_INVALID_OFFSET, offset, null)
             } else server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset,
                 advertisement.copyOfRange(offset, minOf(advertisement.size, offset + 512)))
         }
         override fun onDescriptorReadRequest(device: BluetoothDevice, requestId: Int, offset: Int, descriptor: BluetoothGattDescriptor) {
-            val enabled = synchronized(peers) { peers[device]?.subscribed == true }
-            server?.sendResponse(device, requestId, if (offset == 0) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_INVALID_OFFSET,
-                offset, if (enabled) BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE else BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE)
+            val mode = synchronized(peers) { peers[device]?.subscription ?: BleSubscription.DISABLED }
+            val valid = descriptor.uuid == CCCD && descriptor.characteristic.uuid == FROM && offset == 0
+            server?.sendResponse(device, requestId, if (valid) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE,
+                offset, if (valid) mode.bytes() else null)
         }
         override fun onDescriptorWriteRequest(device: BluetoothDevice, requestId: Int, descriptor: BluetoothGattDescriptor,
             preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray) {
-            val valid = descriptor.uuid == CCCD && !preparedWrite && offset == 0 &&
-                (value.contentEquals(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) || value.contentEquals(BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE))
-            if (valid) synchronized(peers) { peers[device]?.subscribed = value.contentEquals(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) }
+            val mode = BleSubscription.parse(value)
+            val valid = descriptor.uuid == CCCD && descriptor.characteristic.uuid == FROM &&
+                !preparedWrite && offset == 0 && mode != null && synchronized(peers) {
+                    peers[device]?.let { it.subscription = mode; true } ?: false
+                }
+            report("BLE RX SUBSCRIBE valid=$valid mode=${mode?.name ?: "INVALID"}")
             if (responseNeeded) server?.sendResponse(device, requestId,
                 if (valid) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE, offset, null)
         }
@@ -158,7 +170,7 @@ internal class BleReceiver(private val context: Context, endpointId: String, nam
                     if (it.isNotEmpty() && !peer.chunks.offer(it)) throw ProtocolException("BLE input queue full")
                 }
                 if (result.opened) {
-                    if (!peer.subscribed) throw ProtocolException("Missing BLE notification subscription")
+                    if (!peer.subscription.enabled) throw ProtocolException("Missing BLE notification subscription")
                     report("BLE RX WEAVE OPEN packetSize=${peer.weave.packetSize}")
                     control.execute {
                         try {
@@ -188,14 +200,35 @@ internal class BleReceiver(private val context: Context, endpointId: String, nam
     private val advertisingCallback = object : AdvertisingSetCallback() {
         override fun onAdvertisingSetStarted(set: AdvertisingSet?, txPower: Int, status: Int) {
             if (closed.get()) runCatching { advertiser?.stopAdvertisingSet(this) }
-            else report("BLE RX ADVERTISE FEF3 status=$status")
+            else {
+                report("BLE RX ADVERTISE FEF3 status=$status")
+                startSlotAdvertisement(status == AdvertisingSetCallback.ADVERTISE_SUCCESS)
+            }
         }
     }
-    fun start() {
-        if (Build.VERSION.SDK_INT < 26 || adapter?.isLeExtendedAdvertisingSupported != true) {
-            report("BLE RX unavailable: extended advertising unsupported")
-            return
+    private val slotCallback = object : AdvertiseCallback() {
+        override fun onStartSuccess(settings: AdvertiseSettings) {
+            if (closed.get()) runCatching { advertiser?.stopAdvertising(this) }
+            else report("BLE RX SLOT ADVERTISE ready")
         }
+        override fun onStartFailure(errorCode: Int) {
+            if (!closed.get()) report("BLE RX SLOT ADVERTISE failed status=$errorCode")
+        }
+    }
+    private fun startSlotAdvertisement(extended: Boolean) {
+        if (closed.get()) return
+        // One readable slot. NearbySharing's Murmur3 bloom bits are 5, 28, 33, 56, 57.
+        val bloom = byteArrayOf(32, 0, 0, 16, 2, 0, 0, 3, 0, 0)
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(advertisement).copyOf(4)
+        val header = byteArrayOf(if (extended) 0x51 else 0x41) + bloom + hash + byteArrayOf(0, 0)
+        val encoded = java.util.Base64.getUrlEncoder().withoutPadding().encode(header)
+        val settings = AdvertiseSettings.Builder().setConnectable(true)
+            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED).build()
+        val data = AdvertiseData.Builder().addServiceData(ParcelUuid(SERVICE), encoded).build()
+        runCatching { advertiser?.startAdvertising(settings, data, slotCallback) }
+            .onFailure { report("BLE RX SLOT ADVERTISE failed ${it.javaClass.simpleName}") }
+    }
+    fun start() {
         try {
             val gatt = manager?.openGattServer(context, callback) ?: throw IOException("GATT server unavailable")
             server = gatt
@@ -213,16 +246,24 @@ internal class BleReceiver(private val context: Context, endpointId: String, nam
         try {
             val radio = adapter?.bluetoothLeAdvertiser ?: throw IOException("BLE advertiser unavailable")
             advertiser = radio
+            if (adapter?.isLeExtendedAdvertisingSupported != true) {
+                startSlotAdvertisement(false)
+                return
+            }
             radio.startAdvertisingSet(AdvertisingSetParameters.Builder().setLegacyMode(false)
                 .setConnectable(true).setScannable(false).setInterval(AdvertisingSetParameters.INTERVAL_LOW)
                 .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_MEDIUM).build(),
                 AdvertiseData.Builder().addServiceUuid(ParcelUuid(SERVICE)).addServiceData(ParcelUuid(SERVICE), advertisement)
                     .setIncludeDeviceName(false).build(), null, null, null, advertisingCallback)
-        } catch (e: Exception) { report("BLE RX ADVERTISE FAILED ${e.javaClass.simpleName}") }
+        } catch (e: Exception) {
+            report("BLE RX ADVERTISE FAILED ${e.javaClass.simpleName}")
+            if (advertiser != null) startSlotAdvertisement(false)
+        }
     }
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         runCatching { advertiser?.stopAdvertisingSet(advertisingCallback) }
+        runCatching { advertiser?.stopAdvertising(slotCallback) }
         synchronized(peers) { peers.values.toList().forEach { it.close() }; peers.clear() }
         runCatching { server?.close() }
         server = null

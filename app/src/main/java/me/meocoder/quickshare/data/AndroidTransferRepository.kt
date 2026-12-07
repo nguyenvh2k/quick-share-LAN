@@ -12,7 +12,16 @@ class AndroidTransferRepository(context: Context) : TransferRepository {
     private val reader = SelectedFileReader(app)
     override val state = TransferStateStore.state
     init {
-        TransferStateStore.update { it.copy(debugEnabled = app.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("debug", false)) }
+        val preferences = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        TransferStateStore.update { it.copy(debugEnabled = preferences.getBoolean("debug", false),
+            bleOnlyReceive = preferences.getBoolean(TransferService.BLE_ONLY_SETTING, false)) }
+    }
+    override fun setBleOnlyReceive(enabled: Boolean) {
+        if (state.value.busy) return
+        app.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
+            .putBoolean(TransferService.BLE_ONLY_SETTING, enabled).apply()
+        TransferStateStore.update { it.copy(bleOnlyReceive = enabled) }
+        if (state.value.receiving || state.value.discovering) command(TransferService.RECEIVE_MODE)
     }
     override fun setDebug(enabled: Boolean) {
         DiagnosticLog.setEnabled(enabled)

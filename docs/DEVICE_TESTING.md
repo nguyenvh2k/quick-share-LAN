@@ -161,3 +161,60 @@ khi giải mã lỗi; các kiểm thử plaintext ACK ngoài mode P2P vẫn ph�
 Đồng thời DISCONNECTION ACK có request=true/ack=true, chỉ trả lời request chưa có
 ack, tránh vòng ACK và đóng sớm. Cần kiểm tra lại ba tệp của người dùng và thử lượt
 kế tiếp sau khi giao diện hai bên đã báo xong.
+
+## Thử đường nhận BLE riêng (0.24)
+
+Khi tablet thấy Vivo nhưng bấm gửi chỉ xoay, bật Debug và bật Cài đặt ->
+"Thử nhận từ tablet qua BLE". Bật khả năng nhận của app. Đóng rồi mở lại bảng
+Quick Share gốc trên tablet, chọn đúng **BLE V2419A** (hoặc BLE + tên đã đổi).
+Chế độ này ngừng quảng bá LAN, tạo endpoint BLE mới với tên riêng để tránh
+chọn lại endpoint LAN đang lưu trong cache. Bộ nhận TCP và tìm thiết bị gửi đi
+vẫn hoạt động. Tắt chế độ để máy tính tìm app qua LAN như trước.
+
+Xóa log trước phép thử. Các mốc cần đối chiếu: `RECEIVE MODE BLE_ONLY`,
+`BLE RX ADVERTISE FEF3 status=0`, `BLE RX GATT CONNECTED`, `BLE RX SLOT READ`,
+`BLE RX SUBSCRIBE`, `BLE RX WEAVE OPEN`, `BLE RX CONNECTION_REQUEST`.
+Không có GATT CONNECTED nghĩa là chưa quan sát được tablet kết nối tới bộ nhận
+BLE; không đủ bằng chứng kết luận lỗi giao thức hay router. Đây là phép thử
+phân biệt đường kết nối, chưa xác nhận sửa được nhận từ Xiaomi trên phần cứng.
+
+## GATT notification / indication (0.25)
+
+Log `quickshare-20261207-232744-aa7df9` trên 0.24 xác nhận BLE_ONLY, quảng bá
+thành công, GATT CONNECTED 23:27:36, MTU 517 rồi DISCONNECTED 23:27:38. Không
+có đọc slot, ghi CCCD hay Weave request. Chưa biết central đó có chắc là tablet
+và chưa quan sát được kết quả service discovery ở phía tablet.
+
+Đối chiếu Google Nearby GNSPeripheralServiceManager: outgoing Weave dùng
+CBCharacteristicPropertyIndicate. App trước đây chỉ công bố Notify và chỉ chấp
+nhận CCCD 01 00. 0.25 công bố cả Notify/Indicate, chấp nhận đúng CCCD 00/01/02/03
+với byte cao bằng 0, lưu riêng từng peer và gửi có xác nhận khi chọn Indicate.
+Log thêm SERVICE READY và SUBSCRIBE mode=NOTIFY/INDICATE/BOTH. Đây là sửa sai
+khả năng tương thích quan sát được trong code; chưa chứng minh là nguyên nhân
+tablet ngắt. Cài bản mới, tắt/bật Bluetooth hai máy để tránh cache GATT cũ,
+bật chế độ nhận BLE, chọn BLE V2419A rồi xuất log mới sau khi thử gửi.
+
+Tham khảo: https://chromium.googlesource.com/external/github.com/google/nearby-connections/+/eff9d2d50b2fe13875a65792a12fce547ac42096/internal/platform/implementation/apple/Mediums/BLE/Sockets/Source/Peripheral/GNSPeripheralServiceManager.m
+
+### Kết quả 0.25: 23:31:51
+
+`quickshare-20261207-233151-50ee45` vẫn chỉ có GATT CONNECTED 23:31:42,
+MTU 517 23:31:43, DISCONNECTED 23:31:44. Không có SLOT READ/SUBSCRIBE/WEAVE
+OPEN. Bổ sung Indicate chưa đem lại tiến triển quan sát được. Không đủ bằng
+chứng quy lỗi cho router, mã hóa, MTU hay Notify/Indicate.
+
+Log cho thấy GATT được tạo lúc 23:31:28 ở LAN_AND_BLE, rồi đóng/tạo lại lúc
+23:31:29 khi chuyển BLE_ONLY. Phép thử tiếp theo: giữ BLE_ONLY đã lưu, tắt nhận
+rồi bật nhận để service khởi động trực tiếp trong BLE_ONLY; đóng/mở bảng chia
+sẻ tablet và chọn đúng tên BLE. Điều này kiểm tra riêng ảnh hưởng đổi GATT
+ngay sau quảng bá; chưa có bằng chứng cache GATT thực sự là nguyên nhân.
+
+### Khởi động trực tiếp BLE_ONLY: 23:34:08
+
+`quickshare-20261207-233408-c42abf` xác nhận STOP/START, khởi động BLE_ONLY
+23:33:41, service ready và advertising thành công. Kết nối 23:33:57, MTU 517
+23:33:58, ngắt 23:33:59; vẫn không có đọc/ghi GATT. Restart trong BLE_ONLY không
+cải thiện. Chưa đủ thông tin phía app để biết central đã thấy service nào hoặc
+vì sao ngắt. Bước tiếp theo cần quan sát service discovery từ central độc lập
+(nRF Connect trên tablet), xác minh service FEF3 và các characteristic thực tế
+qua kết nối không dùng Quick Share. Không phát hành APK đoán lỗi từ log này.

@@ -7,6 +7,7 @@ import me.meocoder.quickshare.model.TransferUi
 interface TransferRepository {
     val state: StateFlow<TransferUi>
     fun setDebug(enabled: Boolean) {}
+    fun setBleOnlyReceive(enabled: Boolean) {}
     fun deviceName(): String
     fun rename(name: String)
     suspend fun selectFiles(uris: List<Uri>)

@@ -23,6 +23,7 @@ data class TransferUi(
     val bytesPerSecond: Long = 0,
     val senderPin: String? = null,
     val debugEnabled: Boolean = false,
+    val bleOnlyReceive: Boolean = false,
     val discoveryDetails: String = "",
     val errorDetails: String? = null,
     val offer: Offer? = null,

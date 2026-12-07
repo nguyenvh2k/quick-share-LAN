@@ -30,6 +30,7 @@ class HomeViewModel(private val repository: TransferRepository) : ViewModel() {
         mutableName.value = repository.deviceName()
     }
     fun setDebug(enabled: Boolean) = repository.setDebug(enabled)
+    fun setBleOnlyReceive(enabled: Boolean) = repository.setBleOnlyReceive(enabled)
     fun clearFiles() = repository.clearFiles()
     fun start() = repository.start()
     fun stop() = repository.stop()

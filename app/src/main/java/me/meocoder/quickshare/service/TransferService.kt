@@ -102,6 +102,7 @@ class TransferService : Service() {
             SEND -> sendTo(intent.getStringExtra(PEER) ?: "")
             CANCEL -> cancelTransfer()
             STOP -> stopSelf()
+            RECEIVE_MODE -> configureReceiveMode()
         }
         return START_NOT_STICKY
     }
@@ -137,20 +138,26 @@ class TransferService : Service() {
             val lan = LanDiscovery(this, network)
             discovery = lan
             val endpointId = DiscoveryRecord.endpointId()
-            lan.advertise(listener.localPort, endpointId, deviceName(this),
-                ready = {
-                    TransferStateStore.update { it.copy(receiving = true, message = "Đang hiển thị trong cùng Wi-Fi") }
+            val bleOnly = getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean(BLE_ONLY_SETTING, false)
+            fun ready() {
+                    if (destroyed) return
+                    TransferStateStore.update { it.copy(receiving = true, bleOnlyReceive = bleOnly,
+                        message = if (bleOnly) "Đang nhận thử qua Bluetooth: BLE ${deviceName(this)}" else "Đang hiển thị trong cùng Wi-Fi") }
                     notifyStatus("Sẵn sàng nhận tệp")
                     lan.scan()
                     bluetoothFallback = BluetoothFallback(this, ::trace).also { it.start() }
-                    bleReceiver = BleReceiver(this, endpointId, deviceName(this), ::trace, ::prepareBle).also { it.start() }
+                    val advertisedName = if (bleOnly) "BLE ${deviceName(this)}" else deviceName(this)
+                    trace("RECEIVE MODE ${if (bleOnly) "BLE_ONLY" else "LAN_AND_BLE"} name=$advertisedName")
+                    bleReceiver = BleReceiver(this, endpointId, advertisedName, ::trace, ::prepareBle).also { it.start() }
                     ble = BleWakeSignal(this).also { signal ->
                         signal.start { hint ->
                             trace("BLE $hint")
                             if (!destroyed) TransferStateStore.update { it.copy(discoveryMessage = hint) }
                         }
                     }
-                },
+                }
+            if (bleOnly) ready() else lan.advertise(listener.localPort, endpointId, deviceName(this),
+                ready = ::ready,
                 failed = { message ->
                     trace("ADVERTISE FAILED $message")
                     TransferStateStore.update { it.copy(message = message) }
@@ -189,6 +196,27 @@ class TransferService : Service() {
             DiagnosticLog.event("SERVICE", "Could not start LAN receiver", e)
             TransferStateStore.update { it.copy(message = e.message ?: "Không bật được chia sẻ") }
             stopSelf()
+        }
+    }
+    private fun configureReceiveMode() {
+        val lan = discovery ?: return
+        val listener = server ?: return
+        if (operation != null || destroyed) return
+        val bleOnly = getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean(BLE_ONLY_SETTING, false)
+        lan.stopAdvertising()
+        bleReceiver?.close()
+        val endpoint = DiscoveryRecord.endpointId()
+        val name = if (bleOnly) "BLE ${deviceName(this)}" else deviceName(this)
+        fun ready() {
+            if (destroyed) return
+            trace("RECEIVE MODE ${if (bleOnly) "BLE_ONLY" else "LAN_AND_BLE"} name=$name")
+            bleReceiver = BleReceiver(this, endpoint, name, ::trace, ::prepareBle).also { it.start() }
+            TransferStateStore.update { it.copy(bleOnlyReceive = bleOnly,
+                message = if (bleOnly) "Chọn $name trên tablet để thử nhận" else "Đang hiển thị trong cùng Wi-Fi") }
+        }
+        if (bleOnly) ready() else lan.advertise(listener.localPort, endpoint, deviceName(this), ::ready) { failure ->
+            trace("ADVERTISE FAILED $failure")
+            TransferStateStore.update { it.copy(message = failure) }
         }
     }
     private fun prepareIncoming(socket: Socket) {
@@ -549,6 +577,8 @@ class TransferService : Service() {
         const val SEND = "me.meocoder.quickshare.SEND"
         const val STOP = "me.meocoder.quickshare.STOP"
         const val CANCEL = "me.meocoder.quickshare.CANCEL"
+        const val RECEIVE_MODE = "me.meocoder.quickshare.RECEIVE_MODE"
+        const val BLE_ONLY_SETTING = "receive_ble_only"
         const val PEER = "peer"
         @Volatile private var instance: TransferService? = null
         fun confirm(accepted: Boolean) { instance?.answer(accepted) }

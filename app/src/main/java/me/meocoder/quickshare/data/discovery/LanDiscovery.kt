@@ -62,7 +62,7 @@ class LanDiscovery(context: Context, private val network: Network) : Closeable {
             val listener = object : NsdManager.RegistrationListener {
                 override fun onServiceRegistered(info: NsdServiceInfo) {
                     main.post {
-                        if (closed) runCatching { manager.unregisterService(this) }
+                        if (closed || registration !== this) runCatching { manager.unregisterService(this) }
                         else {
                             ownName = info.serviceName
                             trace("REGISTERED name=$ownName port=$port network=$network")
@@ -71,7 +71,7 @@ class LanDiscovery(context: Context, private val network: Network) : Closeable {
                     }
                 }
                 override fun onRegistrationFailed(info: NsdServiceInfo, code: Int) {
-                    main.post { if (!closed) failed("Không thể hiển thị thiết bị (NSD $code)") }
+                    main.post { if (!closed && registration === this) failed("Không thể hiển thị thiết bị (NSD $code)") }
                 }
                 override fun onServiceUnregistered(info: NsdServiceInfo) { main.post { trace("UNREGISTERED") } }
                 override fun onUnregistrationFailed(info: NsdServiceInfo, code: Int) {}
@@ -139,6 +139,14 @@ class LanDiscovery(context: Context, private val network: Network) : Closeable {
                 discovery = null
                 TransferStateStore.update { it.copy(discovering = false, discoveryMessage = "Không thể tìm: ${e.message}") }
             }
+        }
+    }
+
+    /** Stop only our LAN advertisement; browsing and live peer resolutions continue. */
+    fun stopAdvertising() {
+        main.post {
+            registration?.let { runCatching { manager.unregisterService(it) } }
+            registration = null
         }
     }
     /** Worker-thread only. Resolve the service again rather than reusing a cached TCP port. */
