@@ -15,13 +15,29 @@ import org.junit.Test
 /** Independent scripted peer: receipts arrive after the entire batch, in reverse order. */
 class BatchTransferTest {
     @Test fun sendsEntireBatchBeforeWaitingForReceipts() = runBatch(false)
+    @Test fun requestsSafeDisconnectBeforeWaitingForFinalReceiptsWhenPeerSupportsIt() = runBatch(false, true)
+    @Test fun versionFourPeerCanConfirmWholeBatchWithoutPayloadAcks() =
+        runBatch(false, true, omitAllReceipts = true, peerVersion = 4)
+    @Test fun resendingSelectedFilesUsesFreshPositivePayloadIds() {
+        val first = mutableSetOf<Long>()
+        val second = mutableSetOf<Long>()
+        runBatch(false, true, first)
+        runBatch(false, true, second)
+        assertEquals(3, first.size)
+        assertEquals(3, second.size)
+        assertTrue(first.all { it > 0 } && second.all { it > 0 })
+        assertTrue(first.intersect(second).isEmpty())
+    }
 
     @Test fun missingFinalReceiptDoesNotReportSuccess() {
         val error = assertThrows(java.util.concurrent.ExecutionException::class.java) { runBatch(true) }
         assertTrue(error.cause is java.io.IOException)
+        assertFalse(error.cause is BootstrapFailure)
     }
 
-    private fun runBatch(omitFinalReceipt: Boolean) {
+    private fun runBatch(omitFinalReceipt: Boolean, waitForDisconnectFirst: Boolean = false,
+                         ids: MutableSet<Long>? = null, omitAllReceipts: Boolean = false,
+                         peerVersion: Int = if (waitForDisconnectFirst) 1 else 0) {
         val pool = Executors.newFixedThreadPool(2)
         val files = listOf(byteArrayOf(1, 2), byteArrayOf(), ByteArray(70000) { (it % 251).toByte() })
         ServerSocket(0).use { server ->
@@ -32,11 +48,20 @@ class BatchTransferTest {
                     WireConnection(peer).use { wire ->
                         wire.read() // Connection request
                         val keys = Handshake.server(wire)
+                        // Strict stock peer: waits for our response before sending its own.
+                        val connection = O.OfflineFrame.parseFrom(wire.read()).v1.connectionResponse
+                        assertEquals(O.ConnectionResponseFrame.ResponseStatus.ACCEPT, connection.response)
+                        assertTrue(connection.hasMultiplexSocketBitmask())
+                        assertEquals(0, connection.multiplexSocketBitmask)
+                        assertEquals(1, connection.safeToDisconnectVersion)
                         wire.write(offline(O.V1Frame.newBuilder().setType(O.V1Frame.FrameType.CONNECTION_RESPONSE)
                             .setConnectionResponse(O.ConnectionResponseFrame.newBuilder()
+                                .setSafeToDisconnectVersion(peerVersion)
                                 .setResponse(O.ConnectionResponseFrame.ResponseStatus.ACCEPT))).toByteArray())
-                        wire.read()
-                        SecurePipe(wire, keys).use { pipe ->
+                        val disconnectSeen = java.util.concurrent.CountDownLatch(1)
+                        SecurePipe(wire, keys) { event ->
+                            if (event == "RX DISCONNECTION request=true ack=false") disconnectSeen.countDown()
+                        }.use { pipe ->
                             readShare(pipe)
                             sendShare(pipe, P.V1Frame.newBuilder().setType(P.V1Frame.FrameType.PAIRED_KEY_ENCRYPTION)
                                 .setPairedKeyEncryption(P.PairedKeyEncryptionFrame.newBuilder()
@@ -45,6 +70,9 @@ class BatchTransferTest {
                             sendShare(pipe, P.V1Frame.newBuilder().setType(P.V1Frame.FrameType.PAIRED_KEY_RESULT)
                                 .setPairedKeyResult(P.PairedKeyResultFrame.newBuilder().setStatus(P.PairedKeyResultFrame.Status.UNABLE)), 801)
                             val intro = readShare(pipe).v1.introduction
+                            assertEquals(P.IntroductionFrame.SharingUseCase.NEARBY_SHARE, intro.useCase)
+                            assertTrue(intro.fileMetadataList.all { it.id > 0L && it.id == it.payloadId })
+                            ids?.addAll(intro.fileMetadataList.map { it.payloadId })
                             sendShare(pipe, P.V1Frame.newBuilder().setType(P.V1Frame.FrameType.RESPONSE)
                                 .setConnectionResponse(P.ConnectionResponseFrame.newBuilder()
                                     .setStatus(P.ConnectionResponseFrame.Status.ACCEPT)), 802)
@@ -59,8 +87,10 @@ class BatchTransferTest {
                                 if (frame.payloadChunk.flags and 1 != 0) finished.add(frame.payloadHeader)
                             }
                             val receipts = if (omitFinalReceipt) finished.dropLast(1) else finished
-                            receipts.reversed().forEach { pipe.ack(it) }
-                            data.mapValues { it.value.toByteArray() }
+                            if (waitForDisconnectFirst) assertTrue(disconnectSeen.await(1, TimeUnit.SECONDS))
+                            if (!omitAllReceipts) receipts.reversed().forEach { pipe.ack(it) }
+                            if (!omitFinalReceipt) pipe.awaitDisconnect()
+                            data.mapKeys { names.getValue(it.key) }.mapValues { it.value.toByteArray() }
                         }
                     }
                 })
@@ -77,7 +107,7 @@ class BatchTransferTest {
                 })
                 sent.get(5, TimeUnit.SECONDS)
                 val result = received.get(5, TimeUnit.SECONDS)
-                files.forEachIndexed { index, bytes -> assertArrayEquals(bytes, result[index.toLong()]) }
+                files.forEachIndexed { index, bytes -> assertArrayEquals(bytes, result["file-$index.jpg"]) }
             } finally {
                 client.close()
                 peer.close()

@@ -43,6 +43,9 @@ class BleWakeSignal(private val context: Context) : Closeable {
             val data = AdvertiseData.Builder().setIncludeDeviceName(false).addServiceData(
                 ParcelUuid(UUID.fromString("0000fe2c-0000-1000-8000-00805f9b34fb")), signal).build()
             val cb = object : AdvertiseCallback() {
+                override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
+                    report("BLE FE2C đã bật; truyền tệp vẫn dùng LAN.")
+                }
                 override fun onStartFailure(errorCode: Int) {
                     report("Không phát được tín hiệu Bluetooth ($errorCode). LAN vẫn đang hoạt động.")
                 }

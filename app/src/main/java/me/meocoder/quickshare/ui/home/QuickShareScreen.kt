@@ -21,7 +21,7 @@ import me.meocoder.quickshare.model.*
 @Composable
 fun QuickShareScreen(state: TransferUi, name: String, onToggle: () -> Unit,
     onChoose: () -> Unit, onClear: () -> Unit, onSend: (Peer) -> Unit, onCancel: () -> Unit,
-    onEditName: () -> Unit, onDownloads: () -> Unit, onSettings: () -> Unit) {
+    onEditName: () -> Unit, onDownloads: () -> Unit, onSettings: () -> Unit, onLogs: () -> Unit) {
     val active = state.receiving || state.discovering
     LazyColumn(modifier = Modifier.fillMaxSize().safeDrawingPadding(),
         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 20.dp),
@@ -67,16 +67,7 @@ fun QuickShareScreen(state: TransferUi, name: String, onToggle: () -> Unit,
                     if (state.busy && state.sending && state.senderPin != null)
                         Text("Mã đối chiếu: ${state.senderPin} · Chờ máy nhận đồng ý",
                             style = MaterialTheme.typography.bodyMedium)
-                    if (state.debugEnabled && state.discoveryDetails.isNotBlank()) {
-                        androidx.compose.foundation.text.selection.SelectionContainer {
-                            Text(state.discoveryDetails, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    if (state.debugEnabled && state.errorDetails != null) {
-                        androidx.compose.foundation.text.selection.SelectionContainer {
-                            Text(state.errorDetails, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
+                    if (state.debugEnabled) TextButton(onClick = onLogs) { Text("Xem log Debug") }
                     if (state.busy) {
                         if (state.total > 0) {
                             LinearProgressIndicator(progress = {

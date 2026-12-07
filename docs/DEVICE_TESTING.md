@@ -31,7 +31,74 @@ mẫu máy, Wi-Fi/AP và chiều truyền cho từng lượt kiểm tra.
 Từ chối contacts-only là giới hạn dự kiến vì bản này không có tài khoản/certificate liên hệ.
 Không coi thành công với cùng app hoặc NearDrop là bằng chứng thay cho Google Quick Share/Windows.
 
+## Kiểm tra hồi quy kết nối tablet (0.11)
+
+- Trên Android 14+, kiểm tra Debug có dòng `UPDATED` ghi IP, port và network; để màn hình
+  nhận Quick Share ở tablet đóng/mở lại và xác nhận địa chỉ/cổng mới được cập nhật.
+- Gửi 10 lượt ảnh nhỏ tới Quick Share gốc trên Xiaomi và Samsung, rồi gửi nhiều tệp/video lớn.
+  Ghi model, Android/One UI/HyperOS, phiên bản Quick Share và số lượt thành công.
+- Khi cổng nhận hết hiệu lực, app chỉ thử lại trước khi bắt tay/gửi tệp, lấy lại địa chỉ mỗi lượt.
+  Không tự gửi lại sau khi phiên đã bắt đầu. Kiểm tra không tạo tệp trùng.
+- Bấm Hủy trong lúc kết nối/thử lại: không mở tiếp socket và không báo hoàn tất.
+- Trên Samsung kiểm tra đối chiếu mã, nhận đủ tệp và trạng thái cuối sau khi đóng phiên an toàn.
+- Kiểm tra lại chiều gửi PC và chiều nhận từ Quick Share gốc. Bản này vẫn chỉ hỗ trợ LAN;
+  chưa có BLE GATT/Wi-Fi Direct để vượt qua AP isolation hay cổng LAN không truy cập được.
+
 ## ADB (khi đã kết nối máy và bật USB debugging)
+
+### Thử các đường kết nối (0.14+)
+
+Bản 0.17 phân biệt ACK phiên (safe-disconnect v1) với ACK từng payload (v6).
+Vì app công bố v1, peer v4 không bắt buộc gửi PAYLOAD_ACK. Chỉ chấp nhận ACK phiên
+đã mã hóa để trả lời yêu cầu đóng do app gửi sau tất cả frame kết thúc tệp; EOF đơn thuần,
+request đóng từ peer không có ACK, hay ACK không được yêu cầu đều không xác nhận thành công.
+Lỗi/hủy tệp xuất hiện khi drain vẫn phải báo lỗi.
+Nếu TCP đã mở nhưng bắt tay ban đầu bị EOF/timeout (10 giây mỗi lượt đọc), có thể thử
+Bluetooth trước khi gửi metadata/tệp. Không tự thử lại khi đã sang pha bảo mật/chia sẻ tệp.
+
+Bản 0.16 đọc thêm TXT `b` là Base64 của MAC dạng ASCII có dấu hai chấm (23 byte không padding).
+Mỗi lần gửi cấp ID payload dương mới cho từng tệp và bản tin điều khiển, kể cả gửi lại
+cùng tệp đã chọn; không dùng ID tệp ngẫu nhiên đã lưu trong UI cho nhiều phiên.
+Khi gửi nhiều lần liên tiếp, mỗi phiên phát lại sender pulse FE2C với dữ liệu mới.
+Kiểm tra log `PEER RESPONSE safeDisconnectVersion`, `TX FILE END`, `RX PAYLOAD`,
+`RECEIPT CONFIRMED` và `RX DISCONNECTION` để phân biệt EOF trước/sau xác nhận.
+Peer hỗ trợ safe-disconnect nhận yêu cầu sau frame tệp cuối, trước bước chờ receipt.
+Peer phiên bản 0 không nhận yêu cầu đóng chủ động. Nếu thiếu receipt sau khi gửi hết dữ liệu,
+app báo chưa xác nhận; không đánh dấu thành công và không tự gửi lại để tránh tệp trùng.
+
+Bản 0.15 bỏ khai báo `ACCESS_LOCAL_NETWORK` đã thêm ở 0.14: project nhắm SDK 36,
+Android 17 cấp quyền LAN ngầm qua `INTERNET`. Theo tài liệu Android, chỉ khai báo và xin
+quyền LAN riêng khi chuyển target SDK lên 37+. Kiểm tra bản nâng cấp trên Vivo Android 17
+phải đi qua `REGISTERED` thay vì `Missing local network permission`; log ghi rõ chế độ quyền.
+
+- Bật Debug, tắt/bật nhận để cấp quyền Thiết bị ở gần mới, Bluetooth bật cả hai máy.
+- Gửi Vivo → Quick Share gốc trên tablet. Log `LAN TRY`/`LAN FAILED` ghi rõ từng IP,
+  cổng, thời gian và chiến lược: `network-factory`, `wifi-explicit-source`, `default-wifi`.
+  Chỉ thử đường mặc định khi trùng mạng Wi-Fi đã chọn; không chuyển qua VPN/di động.
+- Nếu tất cả LAN thất bại, chỉ thử `BT RFCOMM` khi tablet công bố MAC Classic phù hợp với
+  endpoint ID qua TXT/BLE. `BT FALLBACK SKIPPED` nghĩa là không có tuyến được công bố.
+  BLE fast advertisement hay địa chỉ riêng tư của advertiser không đủ để suy ra MAC Classic.
+- Thử Bluetooth với ảnh nhỏ trước; chưa có chuyển tiếp Wi-Fi Direct nên tệp lớn có thể chậm.
+  Không tự gửi lại khi đã bắt đầu handshake/truyền dữ liệu; Hủy phải đóng cả socket TCP và Bluetooth.
+- Kiểm tra lại PC gửi/nhận và tablet → Vivo. Kiểm thử JVM dùng luồng mô phỏng RFCOMM,
+  chưa thay cho kiểm tra Bluetooth/SDP trên phần cứng thật.
+
+### Không dùng USB (0.13+)
+
+1. Cài APK mới, mở Cài đặt và bật **Debug · Chi tiết lỗi**.
+2. Tắt/bật nhận một lần để ghi lại địa chỉ, cổng và đăng ký NSD; thử gửi từ tablet tới app.
+3. Ngay sau lỗi, vào Cài đặt → **Chia sẻ file log** để gửi `.txt`, hoặc **Lưu file log…**
+   để chọn Downloads rồi đính kèm file. Không cần quyền bộ nhớ rộng hay USB debugging.
+4. File gồm phiên bản app/Android, trạng thái mạng, sự kiện NSD/TCP/BLE/giao thức và ngoại lệ.
+   Không ghi nội dung tệp, mã xác nhận hay khóa phiên. Log có IP nội bộ và thông tin thiết bị.
+5. Khi Debug bật, sự kiện được ghi trong bộ nhớ riêng của app (tối đa hai file khoảng 512 KiB/file),
+   giữ qua lần đóng/mở app; tắt Debug để dừng ghi. Xuất log cũng kèm trạng thái hiện tại.
+
+Với bản 0.12, khi tablet gửi sang app, Debug phải có `LISTEN port=...`,
+`REGISTERED ... port=...`, rồi `TCP ACCEPT`, `TCP REQUEST` và `STAGE` khi bắt tay.
+Nếu chỉ có `LISTEN`/`REGISTERED` mà không có `TCP ACCEPT`, kết nối chưa đến socket nhận;
+không suy ra lỗi bắt tay từ các dòng `FOUND`/`UPDATED`/`LOST` của discovery.
+Kết nối thăm dò chưa có request được xử lý riêng, không chiếm phiên truyền.
 
 ```powershell
 adb devices
@@ -43,3 +110,54 @@ adb logcat -d -s AndroidRuntime ActivityManager NsdManager
 
 Không ghi nội dung tệp hoặc khóa phiên vào log. Khi báo lỗi, kèm chiều truyền, bước cuối trên UI
 và log hệ thống liên quan; loại bỏ thông tin cá nhân không cần thiết.
+## Trình xem log 0.18
+
+Mở **Xem log Debug** trên trang chính hoặc trong **Cài đặt**. Màn hình riêng
+hiện tối đa 250 sự kiện mới nhất ở trên, cập nhật khi có log mới và cuộn để đọc
+các sự kiện cũ. Nhấn giữ một sự kiện để chọn văn bản.
+Nút **Xóa log** xóa cả hai file log đang lưu và chi tiết lỗi/sự kiện trên giao diện;
+các sự kiện mới tiếp tục được ghi nếu Debug đang bật. File xuất trước đó giữ nguyên.
+**Chia sẻ** và **Lưu file** vẫn xuất toàn bộ log còn lưu, không chỉ phần đang xem.
+
+## Đóng RFCOMM trên Android (0.19)
+
+Android có thể ném `IOException: bt socket closed, read return: -1` thay cho EOF.
+Chỉ chuẩn hóa dấu hiệu này khi bắt đầu đọc frame mới trên đường Bluetooth;
+đóng giữa header/body hoặc lỗi khác vẫn là lỗi. Một EOF không tự xác nhận tệp:
+vẫn cần ACK payload hoặc ACK kết thúc phiên đã thương lượng, sau khi gửi đủ dữ liệu.
+Lỗi trong log 21:07:19 xảy ra sau `SESSION DRAIN CONFIRMED`; đây là sửa báo lỗi
+sai cuối phiên, không phải sửa đường Wi-Fi hoặc thêm Wi-Fi Direct.
+
+## BLE receiver / Wi-Fi Direct (0.21)
+
+Trên Vivo bật Bluetooth và chia sẻ; Debug phải có `BLE RX ADVERTISE FEF3 status=0`.
+Trên Xiaomi Pad 7 Pro quốc tế, đóng/mở lại picker Quick Share để lấy advertisement
+mới. Khi chọn Vivo, các mốc mong đợi: `BLE RX GATT CONNECTED`, `BLE RX WEAVE OPEN`,
+`BLE RX CONNECTION_REQUEST`, UKEY2, `BWU P2P HOST READY`, `BWU COMPLETE`, consent,
+nhận đủ tệp. Native có thể tiếp tục chọn LAN khi LAN dùng được, đó vẫn là đường hợp lệ.
+Thử từ chối mã, hủy khi chờ group, gửi hai lượt liên tiếp, tệp rỗng và tệp >3 MiB;
+kiểm tra tệp mở được ở máy nhận, không chỉ dựa vào dòng thành công của sender.
+Chưa có thiết bị Android/ADB nối trực tiếp để xác nhận các callback GATT/P2P thực tế.
+
+## Kết quả phần cứng 0.21 / chẩn đoán 0.22
+
+Log Vivo 22:55:34 xác nhận gửi sang Xiaomi Pad 7 Pro: RFCOMM -> Wi-Fi Direct
+thành công trên 2462 MHz, giữ mã hóa; ghi đủ 2.197.574 byte trong khoảng 0,35 giây.
+Đây là thời gian ghi dữ liệu phía gửi, không phải xác nhận tốc độ lưu tệp phía nhận.
+Lỗi sau đó là parse SecureMessage ở bước chờ receipt. Chưa xác nhận tablet đã lưu tệp.
+
+0.22 nhận diện riêng frame KEEP_ALIVE/DISCONNECTION plaintext nhỏ, canonical theo
+khả năng tương thích được mô tả trong Google Nearby BaseEndpointChannel. Không
+chấp nhận payload/receipt plaintext; ACK đóng phiên không xác thực không chứng
+minh gửi thành công. Log sẽ ghi `RX PLAINTEXT CONTROL` kèm loại/flags hoặc
+`RX INVALID SECURE ENVELOPE` kèm kích thước, không ghi dữ liệu/khóa/file content.
+
+## Mode Wi-Fi Direct của Xiaomi (0.23)
+
+Log 23:06:59 của 0.22 ghi offer `canDisableEncryption=true` và keepalive plaintext
+liên tục sau handoff. 0.23 xác nhận chế độ này trong CLIENT_INTRODUCTION, rồi đổi
+cả đọc/ghi socket mới theo mode đã thương lượng trên nhóm WPA2. Không tự đổi mode
+khi giải mã lỗi; các kiểm thử plaintext ACK ngoài mode P2P vẫn phải thất bại.
+Đồng thời DISCONNECTION ACK có request=true/ack=true, chỉ trả lời request chưa có
+ack, tránh vòng ACK và đóng sớm. Cần kiểm tra lại ba tệp của người dùng và thử lượt
+kế tiếp sau khi giao diện hai bên đã báo xong.

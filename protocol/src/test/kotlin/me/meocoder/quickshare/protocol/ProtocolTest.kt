@@ -103,7 +103,9 @@ class ProtocolTest {
             assertTrue(bytes >= lastProgress && bytes <= total); lastProgress = bytes
         }
     }
-    @Test fun encryptedLoopbackTransfersMultipleFilesAndEmptyFile() {
+    @Test fun encryptedLoopbackTransfersMultipleFilesAndEmptyFile() = roundTrip(false)
+    @Test fun encryptedTransferSupportsBluetoothStreamTransport() = roundTrip(true)
+    private fun roundTrip(bluetooth: Boolean) {
         val payloads = listOf(byteArrayOf(), byteArrayOf(9), ByteArray(100_003) { (it % 251).toByte() },
             ByteArray(3 * 1024 * 1024) { (it % 233).toByte() })
         val files = payloads.mapIndexed { index, bytes ->
@@ -117,16 +119,30 @@ class ProtocolTest {
         try {
             ServerSocket(0).use { listener ->
                 val result = executor.submit(Callable {
-                    SharingSession(listener.accept(), receiver).use { it.receive(sink) }
+                    val socket = listener.accept()
+                    val request = WireConnection.readIncomingRequest(socket)
+                    val medium = com.google.location.nearby.connections.proto.OfflineWireFormatsProto
+                        .OfflineFrame.parseFrom(request).v1.connectionRequest.mediumsList
+                    assertTrue(medium.contains(if (bluetooth)
+                        com.google.location.nearby.connections.proto.OfflineWireFormatsProto.ConnectionRequestFrame.Medium.BLUETOOTH
+                        else com.google.location.nearby.connections.proto.OfflineWireFormatsProto.ConnectionRequestFrame.Medium.WIFI_LAN))
+                    SharingSession(socket, receiver, request).use { it.receive(sink) }
                 })
                 Socket("127.0.0.1", listener.localPort).use { socket ->
-                    SharingSession(socket, sender).use { it.send("Vivo X200 Pro mini", "Receiver", files) }
+                    val session = if (bluetooth) SharingSession(
+                        WireConnection(socket.getInputStream(), socket.getOutputStream(), { socket.close() }),
+                        sender, medium = SharingSession.Medium.BLUETOOTH) else SharingSession(socket, sender)
+                    session.use { it.send("Vivo X200 Pro mini", "Receiver", files) }
                 }
                 result.get(10, TimeUnit.SECONDS)
             }
             assertTrue(sink.committed); assertFalse(sink.aborted)
             assertEquals(sender.offer!!.pin, receiver.offer!!.pin)
-            payloads.forEachIndexed { index, bytes -> assertArrayEquals(bytes, sink.data[index.toLong() + 100]!!.toByteArray()) }
+            payloads.forEachIndexed { index, bytes ->
+                val file = receiver.offer!!.files.single { it.name == "file-$index.bin" }
+                assertTrue(file.id > 0)
+                assertArrayEquals(bytes, sink.data.getValue(file.id).toByteArray())
+            }
         } finally { executor.shutdownNow() }
     }
     @Test fun rejectionCreatesNoFiles() {

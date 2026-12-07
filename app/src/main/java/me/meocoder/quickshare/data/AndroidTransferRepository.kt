@@ -15,6 +15,7 @@ class AndroidTransferRepository(context: Context) : TransferRepository {
         TransferStateStore.update { it.copy(debugEnabled = app.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("debug", false)) }
     }
     override fun setDebug(enabled: Boolean) {
+        DiagnosticLog.setEnabled(enabled)
         app.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putBoolean("debug", enabled).apply()
         TransferStateStore.update { it.copy(debugEnabled = enabled) }
     }
@@ -39,6 +40,7 @@ class AndroidTransferRepository(context: Context) : TransferRepository {
     override fun confirm(accepted: Boolean) = TransferService.confirm(accepted)
     override fun report(message: String) = TransferStateStore.update { it.copy(message = message) }
     private fun command(action: String, peer: String? = null, foreground: Boolean = false) {
+        DiagnosticLog.event("USER", "command=$action peer=$peer")
         try {
             val intent = Intent(app, TransferService::class.java).setAction(action).putExtra(TransferService.PEER, peer)
             if (foreground) ContextCompat.startForegroundService(app, intent) else app.startService(intent)

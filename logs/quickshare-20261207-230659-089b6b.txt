@@ -1,0 +1,439 @@
+QuickShare diagnostic report
+exportedAt=Mon Dec 07 23:06:59 GMT+07:00 2026
+app=0.22 manufacturer=vivo model=V2419A Android=17 sdk=37 targetSdk=36
+lanPermissionMode=legacy-target; LAN access uses INTERNET implicit grant (ACCESS_LOCAL_NETWORK not declared/requested)
+permission=android.permission.BLUETOOTH_ADVERTISE granted=true
+permission=android.permission.BLUETOOTH_SCAN granted=true
+permission=android.permission.BLUETOOTH_CONNECT granted=true
+permission=android.permission.NEARBY_WIFI_DEVICES granted=true
+activeNetwork=118
+network=118 capabilities=[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=114390Kbps LinkDnBandwidth>=75007Kbps TransportInfo: <SSID: <unknown ssid>, BSSID: 02:**:**:**:00:00, MAC: 02:**:**:**:00:00, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11ax, RSSI: -56, Link speed: 1201Mbps, Tx Link speed: 864Mbps, Max Supported Tx Link speed: 1200Mbps, Calculated Tx : 726Mbps, Rx Link speed: 453Mbps, Max Supported Rx Link speed: 1200Mbps, Calculated Rx : 541Mbps, Frequency: 5745MHz, Net ID: -1, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: -1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none><none>MLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -56 UnderlyingNetworks: Null]
+interface=wlan0 addresses=[fe80::9c21:5eff:fec0:a056/64, 192.168.120.108/24] routes=[192.168.120.0/24 -> 0.0.0.0 wlan0 mtu 0, 0.0.0.0/0 -> 192.168.120.1 wlan0 mtu 0, fe80::/64 -> :: wlan0 mtu 0]
+network=142 capabilities=[ Transports: CELLULAR Capabilities: IMS&NOT_METERED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&MMTEL&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=14Kbps LinkDnBandwidth>=14Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 2]> SubscriptionIds: {2} UnderlyingNetworks: Null]
+interface=ccmni2 addresses=[28.65.90.59/32] routes=[0.0.0.0/0 -> 28.65.90.59 ccmni2 mtu 0, 28.65.90.59/32 -> 0.0.0.0 ccmni2 mtu 0]
+network=176 capabilities=[ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=16918Kbps LinkDnBandwidth>=38140Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 1]> SubscriptionIds: {1} UnderlyingNetworks: Null]
+interface=ccmni0 addresses=[10.82.171.144/32] routes=[0.0.0.0/0 -> 10.82.171.144 ccmni0 mtu 0, 10.82.171.144/32 -> 0.0.0.0 ccmni0 mtu 0]
+network=186 capabilities=[ Transports: CELLULAR Capabilities: IMS&NOT_METERED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&MMTEL&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=14Kbps LinkDnBandwidth>=14Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 1]> SubscriptionIds: {1} UnderlyingNetworks: Null]
+interface=ccmni1 addresses=[9.108.208.11/32, 2001:ee0:721:ca79:f192:fa27:221c:1f95/64] routes=[0.0.0.0/0 -> 9.108.208.11 ccmni1 mtu 0, ::/0 -> :: ccmni1 mtu 0, 9.108.208.11/32 -> 0.0.0.0 ccmni1 mtu 0, 2001:ee0:721:ca79::/64 -> :: ccmni1 mtu 0]
+
+debug=true receiving=true discovering=true busy=false sending=true
+status=Không thiết lập được phiên qua LAN và Bluetooth. Hãy chia sẻ file log để kiểm tra.
+
+--- Persistent events (oldest first) ---
+2026-12-07 22:58:22.768 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 22:58:22.816 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 22:58:22.817 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 22:59:18.274 +0700 [NSD] FOUND I0dCR078n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 22:59:18.306 +0700 [NSD] TXT keys={n=32} btRoute=false
+2026-12-07 22:59:18.307 +0700 [NSD] UPDATED I0dCR078n14AAA hosts=192.168.120.131, fe80::ac97:d7ff:feeb:4506%wlan0 port=35137 network=118
+2026-12-07 22:59:37.732 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 22:59:46.844 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 22:59:46.876 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 22:59:46.878 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:00:05.895 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 23:00:07.225 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:00:07.234 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:00:07.237 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:00:32.709 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 23:00:37.630 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:00:37.670 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:00:37.671 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:00:38.348 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 23:00:39.479 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:00:39.503 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:00:39.505 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:00:39.783 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 23:01:32.011 +0700 [NSD] LOST I1pIUEf8n14AAA
+2026-12-07 23:01:32.825 +0700 [NSD] FOUND I1pIUEf8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:01:32.832 +0700 [NSD] TXT keys={n=40} btRoute=false
+2026-12-07 23:01:32.834 +0700 [NSD] UPDATED I1pIUEf8n14AAA hosts=192.168.120.111, fe80::77e:1ce1:6951:f06%wlan0 port=63581 network=118
+2026-12-07 23:01:53.313 +0700 [NSD] LOST I1pIUEf8n14AAA
+2026-12-07 23:01:54.743 +0700 [NSD] FOUND I1pIUEf8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:01:54.753 +0700 [NSD] TXT keys={n=40} btRoute=false
+2026-12-07 23:01:54.755 +0700 [NSD] UPDATED I1pIUEf8n14AAA hosts=192.168.120.111, fe80::77e:1ce1:6951:f06%wlan0 port=63581 network=118
+2026-12-07 23:02:19.421 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:02:19.460 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:02:19.461 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:02:19.624 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 23:02:38.261 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:02:38.276 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:02:38.279 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:02:38.567 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 23:02:47.572 +0700 [NSD] FOUND I0RCOTD8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:02:47.689 +0700 [NSD] TXT keys={b=23, f=4, n=63, IPv4=15} btRoute=true
+2026-12-07 23:02:47.691 +0700 [NSD] UPDATED I0RCOTD8n14AAA hosts=192.168.120.114, fe80::6c52:bdff:febe:711e%wlan0 port=53601 network=118
+2026-12-07 23:03:20.246 +0700 [NSD] TXT keys={b=23, f=4, n=63, IPv4=15} btRoute=true
+2026-12-07 23:03:20.251 +0700 [NSD] UPDATED I0RCOTD8n14AAA hosts=192.168.120.114, fe80::6c52:bdff:febe:711e%wlan0 port=53601 network=118
+2026-12-07 23:03:22.704 +0700 [NSD] TXT keys={b=23, f=4, n=63, IPv4=15} btRoute=true
+2026-12-07 23:03:22.707 +0700 [NSD] UPDATED I0RCOTD8n14AAA hosts=192.168.120.114, fe80::6c52:bdff:febe:711e%wlan0 port=53601 network=118
+2026-12-07 23:03:38.069 +0700 [NSD] LOST I1pIUEf8n14AAA
+2026-12-07 23:03:38.464 +0700 [NSD] LOST I0RCOTD8n14AAA
+2026-12-07 23:03:42.762 +0700 [NSD] FOUND I1pIUEf8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:03:42.766 +0700 [NSD] TXT keys={n=40} btRoute=false
+2026-12-07 23:03:42.768 +0700 [NSD] UPDATED I1pIUEf8n14AAA hosts=192.168.120.111, fe80::77e:1ce1:6951:f06%wlan0 port=63581 network=118
+2026-12-07 23:03:52.709 +0700 [NSD] FOUND I0RCOTD8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:03:52.725 +0700 [NSD] TXT keys={b=23, f=4, n=63, IPv4=15} btRoute=true
+2026-12-07 23:03:52.729 +0700 [NSD] UPDATED I0RCOTD8n14AAA hosts=192.168.120.114, fe80::6c52:bdff:febe:711e%wlan0 port=53601 network=118
+2026-12-07 23:04:29.579 +0700 [NSD] LOST I0RCOTD8n14AAA
+2026-12-07 23:04:33.154 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:04:33.173 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:04:33.174 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:04:36.315 +0700 [NSD] FOUND I0RCOTD8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:04:36.318 +0700 [NSD] TXT keys={b=23, f=4, n=63, IPv4=15} btRoute=true
+2026-12-07 23:04:36.319 +0700 [NSD] UPDATED I0RCOTD8n14AAA hosts=192.168.120.114, fe80::6c52:bdff:febe:711e%wlan0 port=53601 network=118
+2026-12-07 23:05:29.351 +0700 [APP] Process started
+app=0.22 manufacturer=vivo model=V2419A Android=17 sdk=37 targetSdk=36
+lanPermissionMode=legacy-target; LAN access uses INTERNET implicit grant (ACCESS_LOCAL_NETWORK not declared/requested)
+permission=android.permission.BLUETOOTH_ADVERTISE granted=true
+permission=android.permission.BLUETOOTH_SCAN granted=true
+permission=android.permission.BLUETOOTH_CONNECT granted=true
+permission=android.permission.NEARBY_WIFI_DEVICES granted=true
+activeNetwork=118
+network=118 capabilities=[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=114390Kbps LinkDnBandwidth>=75007Kbps TransportInfo: <SSID: <unknown ssid>, BSSID: 02:**:**:**:00:00, MAC: 02:**:**:**:00:00, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11ax, RSSI: -56, Link speed: 1201Mbps, Tx Link speed: 864Mbps, Max Supported Tx Link speed: 1200Mbps, Calculated Tx : 726Mbps, Rx Link speed: 453Mbps, Max Supported Rx Link speed: 1200Mbps, Calculated Rx : 541Mbps, Frequency: 5745MHz, Net ID: -1, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: -1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none><none>MLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -56 UnderlyingNetworks: Null]
+interface=wlan0 addresses=[fe80::9c21:5eff:fec0:a056/64, 192.168.120.108/24] routes=[192.168.120.0/24 -> 0.0.0.0 wlan0 mtu 0, 0.0.0.0/0 -> 192.168.120.1 wlan0 mtu 0, fe80::/64 -> :: wlan0 mtu 0]
+network=142 capabilities=[ Transports: CELLULAR Capabilities: IMS&NOT_METERED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&MMTEL&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=14Kbps LinkDnBandwidth>=14Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 2]> SubscriptionIds: {2} UnderlyingNetworks: Null]
+interface=ccmni2 addresses=[28.65.90.59/32] routes=[0.0.0.0/0 -> 28.65.90.59 ccmni2 mtu 0, 28.65.90.59/32 -> 0.0.0.0 ccmni2 mtu 0]
+network=176 capabilities=[ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=16918Kbps LinkDnBandwidth>=38140Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 1]> SubscriptionIds: {1} UnderlyingNetworks: Null]
+interface=ccmni0 addresses=[10.82.171.144/32] routes=[0.0.0.0/0 -> 10.82.171.144 ccmni0 mtu 0, 10.82.171.144/32 -> 0.0.0.0 ccmni0 mtu 0]
+network=185 capabilities=[ Transports: CELLULAR Capabilities: IMS&NOT_METERED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&MMTEL&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=16918Kbps LinkDnBandwidth>=38140Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 1]> SubscriptionIds: {1} UnderlyingNetworks: Null]
+interface=ccmni1 addresses=[9.108.49.188/32, 2001:ee0:721:88d:b461:82c:d73:fe0f/64] routes=[0.0.0.0/0 -> 9.108.49.188 ccmni1 mtu 0, ::/0 -> :: ccmni1 mtu 0, 9.108.49.188/32 -> 0.0.0.0 ccmni1 mtu 0, 2001:ee0:721:88d::/64 -> :: ccmni1 mtu 0]
+
+2026-12-07 23:05:30.845 +0700 [USER] command=me.meocoder.quickshare.START peer=null
+2026-12-07 23:05:30.864 +0700 [SERVICE] command=me.meocoder.quickshare.START
+2026-12-07 23:05:30.876 +0700 [SERVICE] LISTEN port=36161 hosts=fe80::9c21:5eff:fec0:a056, 192.168.120.108 network=118
+2026-12-07 23:05:31.761 +0700 [NSD] REGISTERED name=I3pCZ2H8n14AAA port=36161 network=118
+2026-12-07 23:05:31.783 +0700 [SERVICE] BT SCAN started FEF3 extended=true
+2026-12-07 23:05:31.817 +0700 [SERVICE] BLE RX ADVERTISE FEF3 status=0
+2026-12-07 23:05:31.818 +0700 [SERVICE] BLE BLE FE2C đã bật; truyền tệp vẫn dùng LAN.
+2026-12-07 23:05:31.818 +0700 [NSD] FOUND I1NLcjb8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:05:31.819 +0700 [NSD] FOUND I0dCR078n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:05:31.819 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:05:31.819 +0700 [NSD] FOUND I1pIUEf8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:05:31.819 +0700 [NSD] FOUND I0RCOTD8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:05:31.834 +0700 [NSD] TXT keys={n=32} btRoute=false
+2026-12-07 23:05:31.835 +0700 [NSD] UPDATED I1NLcjb8n14AAA hosts=192.168.120.108, fe80::9c21:5eff:fec0:a056%wlan0 port=40269 network=118
+2026-12-07 23:05:31.860 +0700 [NSD] TXT keys={n=32} btRoute=false
+2026-12-07 23:05:31.861 +0700 [NSD] UPDATED I0dCR078n14AAA hosts=192.168.120.131, fe80::ac97:d7ff:feeb:4506%wlan0 port=35137 network=118
+2026-12-07 23:05:31.884 +0700 [SERVICE] BT ADVERT bytes=17 classicRoute=false
+2026-12-07 23:05:31.886 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:05:31.887 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:05:31.913 +0700 [NSD] TXT keys={n=40} btRoute=false
+2026-12-07 23:05:31.914 +0700 [NSD] UPDATED I1pIUEf8n14AAA hosts=192.168.120.111, fe80::77e:1ce1:6951:f06%wlan0 port=63581 network=118
+2026-12-07 23:05:31.936 +0700 [SERVICE] BT ADVERT bytes=23 classicRoute=false
+2026-12-07 23:05:31.938 +0700 [NSD] TXT keys={b=23, f=4, n=63, IPv4=15} btRoute=true
+2026-12-07 23:05:31.939 +0700 [NSD] UPDATED I0RCOTD8n14AAA hosts=192.168.120.114, fe80::6c52:bdff:febe:711e%wlan0 port=53601 network=118
+2026-12-07 23:05:31.952 +0700 [SERVICE] BT ADVERT bytes=77 classicRoute=false
+2026-12-07 23:05:31.963 +0700 [SERVICE] BT ADVERT bytes=17 classicRoute=false
+2026-12-07 23:05:32.588 +0700 [SERVICE] BT ADVERT bytes=23 classicRoute=false
+2026-12-07 23:05:32.720 +0700 [NSD] LOST I1NLcjb8n14AAA
+2026-12-07 23:05:32.778 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 23:05:32.791 +0700 [NSD] FOUND I3pCZ2H8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:05:34.886 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:05:34.888 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:05:34.889 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:05:35.199 +0700 [NSD] LOST I0RCOTD8n14AAA
+2026-12-07 23:05:36.324 +0700 [NSD] FOUND I0RCOTD8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:05:36.333 +0700 [NSD] TXT keys={b=23, f=4, n=63, IPv4=15} btRoute=true
+2026-12-07 23:05:36.336 +0700 [NSD] UPDATED I0RCOTD8n14AAA hosts=192.168.120.114, fe80::6c52:bdff:febe:711e%wlan0 port=53601 network=118
+2026-12-07 23:05:41.252 +0700 [USER] command=me.meocoder.quickshare.SEND peer=IzNXUEP8n14AAA
+2026-12-07 23:05:41.276 +0700 [SERVICE] command=me.meocoder.quickshare.SEND
+2026-12-07 23:05:41.292 +0700 [SERVICE] STAGE Đang cập nhật địa chỉ thiết bị nhận…
+2026-12-07 23:05:41.326 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:05:41.327 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:05:41.328 +0700 [SERVICE] LAN TRY round=1 route=network-factory host=192.168.120.126 port=53601
+2026-12-07 23:05:41.331 +0700 [SERVICE] STAGE Đang kết nối tới thiết bị nhận (1/2)…
+2026-12-07 23:05:41.343 +0700 [SERVICE] BLE SEND BLE FE2C đã bật; truyền tệp vẫn dùng LAN.
+2026-12-07 23:05:45.344 +0700 [SERVICE] LAN FAILED route=network-factory host=192.168.120.126 port=53601 elapsedMs=4014 SocketTimeoutException: failed to connect to /192.168.120.126 (port 53601) from /192.168.120.108 (port 48116) after 4000ms
+2026-12-07 23:05:45.348 +0700 [SERVICE] LAN TRY round=1 route=network-factory host=fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601
+2026-12-07 23:05:45.352 +0700 [SERVICE] STAGE Đang kết nối tới thiết bị nhận (1/2)…
+2026-12-07 23:05:49.365 +0700 [SERVICE] LAN FAILED route=network-factory host=fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 elapsedMs=4017 SocketTimeoutException: failed to connect to /fe80::9cf5:2cff:fe94:49a4%wlan0 (port 53601) from /fe80::9c21:5eff:fec0:a056%wlan0 (port 51590) after 4000ms
+2026-12-07 23:05:49.367 +0700 [SERVICE] STAGE Đang tìm lại địa chỉ và thử kết nối lần 2/2…
+2026-12-07 23:05:49.406 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:05:49.406 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:05:49.408 +0700 [SERVICE] LAN TRY round=2 route=wifi-explicit-source host=192.168.120.126 port=53601
+2026-12-07 23:05:49.410 +0700 [SERVICE] STAGE Đang kết nối tới thiết bị nhận (2/2)…
+2026-12-07 23:05:53.420 +0700 [SERVICE] LAN FAILED route=wifi-explicit-source host=192.168.120.126 port=53601 elapsedMs=4012 SocketTimeoutException: failed to connect to /192.168.120.126 (port 53601) from /192.168.120.108 (port 43771) after 4000ms
+2026-12-07 23:05:53.421 +0700 [SERVICE] LAN TRY round=2 route=wifi-explicit-source host=fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601
+2026-12-07 23:05:53.423 +0700 [SERVICE] STAGE Đang kết nối tới thiết bị nhận (2/2)…
+2026-12-07 23:05:57.431 +0700 [SERVICE] LAN FAILED route=wifi-explicit-source host=fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 elapsedMs=4010 SocketTimeoutException: failed to connect to /fe80::9cf5:2cff:fe94:49a4%wlan0 (port 53601) from /fe80::9c21:5eff:fec0:a056%wlan0 (port 48413) after 4000ms
+2026-12-07 23:05:57.432 +0700 [SERVICE] LAN TRY round=2 route=default-wifi host=192.168.120.126 port=53601
+2026-12-07 23:05:57.433 +0700 [SERVICE] STAGE Đang kết nối tới thiết bị nhận (2/2)…
+2026-12-07 23:06:01.443 +0700 [SERVICE] LAN FAILED route=default-wifi host=192.168.120.126 port=53601 elapsedMs=4010 SocketTimeoutException: failed to connect to /192.168.120.126 (port 53601) from /192.168.120.108 (port 49366) after 4000ms
+2026-12-07 23:06:01.445 +0700 [SERVICE] LAN TRY round=2 route=default-wifi host=fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601
+2026-12-07 23:06:01.446 +0700 [SERVICE] STAGE Đang kết nối tới thiết bị nhận (2/2)…
+2026-12-07 23:06:05.460 +0700 [SERVICE] LAN FAILED route=default-wifi host=fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 elapsedMs=4016 SocketTimeoutException: failed to connect to /fe80::9cf5:2cff:fe94:49a4%wlan0 (port 53601) from /fe80::9c21:5eff:fec0:a056%wlan0 (port 53512) after 4000ms
+2026-12-07 23:06:05.462 +0700 [SERVICE] STAGE Đang thử thiết lập phiên qua Bluetooth…
+2026-12-07 23:06:05.479 +0700 [SERVICE] BT RFCOMM TRY service=a82efa21-ae5c-3dde-9bbc-f16da7b16c5a
+2026-12-07 23:06:08.404 +0700 [SERVICE] BT RFCOMM CONNECTED
+2026-12-07 23:06:08.410 +0700 [SERVICE] TRANSPORT BLUETOOTH RFCOMM wifiDirectAvailable=true
+2026-12-07 23:06:08.412 +0700 [SERVICE] STAGE Đang thiết lập kết nối bảo mật…
+2026-12-07 23:06:08.426 +0700 [SERVICE] STAGE Đang bắt tay bảo mật với thiết bị nhận…
+2026-12-07 23:06:08.584 +0700 [SERVICE] PROTOCOL PEER RESPONSE safeDisconnectVersion=4 os=ANDROID
+2026-12-07 23:06:08.587 +0700 [SERVICE] PROTOCOL BWU REQUEST medium=WIFI_DIRECT bootstrap=BLUETOOTH
+2026-12-07 23:06:08.593 +0700 [SERVICE] STAGE Đang xác thực phiên chia sẻ…
+2026-12-07 23:06:08.739 +0700 [SERVICE] STAGE Đang gửi danh sách tệp…
+2026-12-07 23:06:08.747 +0700 [SERVICE] STAGE Đối chiếu mã trên hai thiết bị…
+2026-12-07 23:06:08.750 +0700 [SERVICE] STAGE Đang chờ thiết bị nhận đồng ý…
+2026-12-07 23:06:09.295 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 23:06:09.754 +0700 [SERVICE] PROTOCOL BWU RX event=UPGRADE_PATH_AVAILABLE medium=WIFI_DIRECT
+2026-12-07 23:06:10.641 +0700 [SERVICE] STAGE Đang chuyển đường truyền sang Wi-Fi Direct…
+2026-12-07 23:06:10.650 +0700 [SERVICE] PROTOCOL BWU OFFER FLAGS canDisableEncryption=true introAck=true requestedEncryption=on
+2026-12-07 23:06:10.675 +0700 [SERVICE] BWU P2P JOIN requested port=43375 frequency=2462
+2026-12-07 23:06:11.315 +0700 [SERVICE] BWU P2P TCP CONNECTED
+2026-12-07 23:06:11.526 +0700 [SERVICE] PROTOCOL BWU RX event=LAST_WRITE_TO_PRIOR_CHANNEL medium=UNKNOWN_MEDIUM
+2026-12-07 23:06:12.067 +0700 [SERVICE] PROTOCOL BWU RX event=SAFE_TO_CLOSE_PRIOR_CHANNEL medium=UNKNOWN_MEDIUM
+2026-12-07 23:06:12.441 +0700 [SERVICE] PROTOCOL BWU COMPLETE medium=WIFI_DIRECT encryption=on
+2026-12-07 23:06:12.443 +0700 [SERVICE] PROTOCOL TRANSPORT WIFI_DIRECT
+2026-12-07 23:06:12.445 +0700 [SERVICE] STAGE Đang gửi tệp…
+2026-12-07 23:06:12.461 +0700 [SERVICE] STAGE Đang gửi tệp 1/3…
+2026-12-07 23:06:13.789 +0700 [SERVICE] PROTOCOL TX FILE END id=8269804877091852976 size=4511577 offset=4511577
+2026-12-07 23:06:13.790 +0700 [SERVICE] STAGE Đang gửi tệp 2/3…
+2026-12-07 23:06:14.517 +0700 [SERVICE] PROTOCOL RX PLAINTEXT CONTROL type=KEEP_ALIVE bytes=12 authenticated=false
+2026-12-07 23:06:16.358 +0700 [SERVICE] PROTOCOL TX FILE END id=3013515426142623864 size=5824847 offset=5824847
+2026-12-07 23:06:16.358 +0700 [SERVICE] STAGE Đang gửi tệp 3/3…
+2026-12-07 23:06:18.262 +0700 [SERVICE] PROTOCOL TX FILE END id=8707488270420929869 size=3854430 offset=3854430
+2026-12-07 23:06:18.262 +0700 [SERVICE] PROTOCOL TX DISCONNECTION request=true
+2026-12-07 23:06:18.263 +0700 [SERVICE] STAGE Đang chờ xác nhận 3 tệp…
+2026-12-07 23:06:18.267 +0700 [SERVICE] STAGE Đang kiểm tra xác nhận tệp 1/3…
+2026-12-07 23:06:18.270 +0700 [SERVICE] PROTOCOL WAIT RECEIPT id=8269804877091852976 size=4511577
+2026-12-07 23:06:18.566 +0700 [SERVICE] PROTOCOL RX PLAINTEXT CONTROL type=KEEP_ALIVE bytes=12 authenticated=false
+2026-12-07 23:06:23.569 +0700 [SERVICE] PROTOCOL RX PLAINTEXT CONTROL type=KEEP_ALIVE bytes=12 authenticated=false
+2026-12-07 23:06:23.572 +0700 [SERVICE] PROTOCOL READER STOP ProtocolException: Too many plaintext keepalives
+2026-12-07 23:06:23.593 +0700 [SERVICE] TRANSFER FAILED ProtocolException: Too many plaintext keepalives
+2026-12-07 23:06:23.594 +0700 [TRANSFER] Failed at Đang kiểm tra xác nhận tệp 1/3…
+me.meocoder.quickshare.protocol.ProtocolException: Too many plaintext keepalives
+	at me.meocoder.quickshare.protocol.SecurePipe.reader$lambda$5(SecurePipe.kt:51)
+	at me.meocoder.quickshare.protocol.SecurePipe.$r8$lambda$Dfn16VLboN9MsjJ9NOkofCNaJnE(SecurePipe.kt:0)
+	at me.meocoder.quickshare.protocol.SecurePipe$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+	at java.lang.Thread.run(Thread.java:1603)
+
+2026-12-07 23:06:23.599 +0700 [SERVICE] BT SCAN started FEF3 extended=true
+2026-12-07 23:06:25.899 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:06:25.911 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:06:25.914 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:06:26.102 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 23:06:27.230 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:06:27.262 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:06:27.263 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:06:39.782 +0700 [USER] command=me.meocoder.quickshare.SEND peer=IzNXUEP8n14AAA
+2026-12-07 23:06:39.788 +0700 [SERVICE] command=me.meocoder.quickshare.SEND
+2026-12-07 23:06:39.795 +0700 [SERVICE] STAGE Đang cập nhật địa chỉ thiết bị nhận…
+2026-12-07 23:06:39.809 +0700 [SERVICE] BLE SEND BLE FE2C đã bật; truyền tệp vẫn dùng LAN.
+2026-12-07 23:06:39.812 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:06:39.813 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:06:39.814 +0700 [SERVICE] LAN TRY round=1 route=network-factory host=192.168.120.126 port=53601
+2026-12-07 23:06:39.815 +0700 [SERVICE] STAGE Đang kết nối tới thiết bị nhận (1/2)…
+2026-12-07 23:06:43.824 +0700 [SERVICE] LAN FAILED route=network-factory host=192.168.120.126 port=53601 elapsedMs=4009 SocketTimeoutException: failed to connect to /192.168.120.126 (port 53601) from /192.168.120.108 (port 43670) after 4000ms
+2026-12-07 23:06:43.827 +0700 [SERVICE] LAN TRY round=1 route=network-factory host=fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601
+2026-12-07 23:06:43.829 +0700 [SERVICE] STAGE Đang kết nối tới thiết bị nhận (1/2)…
+2026-12-07 23:06:46.998 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 23:06:47.845 +0700 [SERVICE] LAN FAILED route=network-factory host=fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 elapsedMs=4018 SocketTimeoutException: failed to connect to /fe80::9cf5:2cff:fe94:49a4%wlan0 (port 53601) from /fe80::9c21:5eff:fec0:a056%wlan0 (port 40352) after 4000ms
+2026-12-07 23:06:47.847 +0700 [SERVICE] STAGE Đang tìm lại địa chỉ và thử kết nối lần 2/2…
+2026-12-07 23:06:47.872 +0700 [SERVICE] LAN RESOLVE FAILED round=2 Không cập nhật được thiết bị. Mở Quick Share ở máy nhận và thử lại.
+2026-12-07 23:06:47.873 +0700 [SERVICE] STAGE Đang thử thiết lập phiên qua Bluetooth…
+2026-12-07 23:06:47.887 +0700 [SERVICE] BT RFCOMM TRY service=a82efa21-ae5c-3dde-9bbc-f16da7b16c5a
+2026-12-07 23:06:48.123 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:06:48.129 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:06:48.130 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:06:48.423 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 23:06:49.501 +0700 [SERVICE] TRANSFER FAILED IOException: Không thiết lập được phiên qua LAN và Bluetooth. Hãy chia sẻ file log để kiểm tra.
+2026-12-07 23:06:49.502 +0700 [TRANSFER] Failed at Đang thử thiết lập phiên qua Bluetooth…
+java.io.IOException: Không thiết lập được phiên qua LAN và Bluetooth. Hãy chia sẻ file log để kiểm tra.
+	at me.meocoder.quickshare.service.TransferService.sendTo$lambda$58$openBluetoothSession(TransferService.kt:356)
+	at me.meocoder.quickshare.service.TransferService.sendTo$lambda$58(TransferService.kt:390)
+	at me.meocoder.quickshare.service.TransferService.$r8$lambda$PzTlg-1pT0hAybGdJvHG5VLf62E(TransferService.kt:0)
+	at me.meocoder.quickshare.service.TransferService$$ExternalSyntheticLambda15.invoke(D8$$SyntheticClass:0)
+	at me.meocoder.quickshare.service.TransferService.runTransfer$lambda$65(TransferService.kt:421)
+	at me.meocoder.quickshare.service.TransferService.$r8$lambda$8StBsEcSpnJr6c2BmHLXeGqxd7s(TransferService.kt:0)
+	at me.meocoder.quickshare.service.TransferService$$ExternalSyntheticLambda23.run(D8$$SyntheticClass:0)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+	at java.lang.Thread.run(Thread.java:1603)
+	Suppressed: java.io.IOException: Không kết nối được cổng nhận của thiết bị. Hãy mở màn hình nhận Quick Share, bật hiển thị với mọi người và kiểm tra hai máy cùng Wi-Fi.
+		at me.meocoder.quickshare.data.PeerConnector.connect(PeerConnector.kt:56)
+		at me.meocoder.quickshare.service.TransferService.sendTo$lambda$58(TransferService.kt:361)
+		... 8 more
+		Suppressed: java.net.SocketTimeoutException: failed to connect to /192.168.120.126 (port 53601) from /192.168.120.108 (port 43670) after 4000ms
+			at libcore.io.IoBridge.connectErrno(IoBridge.java:235)
+			at libcore.io.IoBridge.connect(IoBridge.java:179)
+			at java.net.PlainSocketImpl.socketConnect(PlainSocketImpl.java:142)
+			at java.net.AbstractPlainSocketImpl.doConnect(AbstractPlainSocketImpl.java:391)
+			at java.net.AbstractPlainSocketImpl.connectToAddress(AbstractPlainSocketImpl.java:230)
+			at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:212)
+			at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:436)
+			at java.net.Socket.connect(Socket.java:655)
+			at me.meocoder.quickshare.data.PeerConnector.connect(PeerConnector.kt:42)
+			... 9 more
+		Suppressed: java.net.SocketTimeoutException: failed to connect to /fe80::9cf5:2cff:fe94:49a4%wlan0 (port 53601) from /fe80::9c21:5eff:fec0:a056%wlan0 (port 40352) after 4000ms
+			at libcore.io.IoBridge.connectErrno(IoBridge.java:235)
+			at libcore.io.IoBridge.connect(IoBridge.java:179)
+			at java.net.PlainSocketImpl.socketConnect(PlainSocketImpl.java:142)
+			at java.net.AbstractPlainSocketImpl.doConnect(AbstractPlainSocketImpl.java:391)
+			at java.net.AbstractPlainSocketImpl.connectToAddress(AbstractPlainSocketImpl.java:230)
+			at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:212)
+			at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:436)
+			at java.net.Socket.connect(Socket.java:655)
+			at me.meocoder.quickshare.data.PeerConnector.connect(PeerConnector.kt:42)
+			... 9 more
+	Caused by: java.io.IOException: Không cập nhật được thiết bị. Mở Quick Share ở máy nhận và thử lại.
+		at me.meocoder.quickshare.data.discovery.LanDiscovery.refresh(LanDiscovery.kt:169)
+		at me.meocoder.quickshare.service.TransferService.sendTo$lambda$58$lambda$53(TransferService.kt:363)
+		at me.meocoder.quickshare.service.TransferService.$r8$lambda$nAdZ7hj9xkiXprOW5Ou-HifEL3I(TransferService.kt:0)
+		at me.meocoder.quickshare.service.TransferService$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+		at me.meocoder.quickshare.data.PeerConnector.connect(PeerConnector.kt:22)
+		... 9 more
+	Caused by: java.util.concurrent.ExecutionException: java.io.IOException: Thiết bị không còn hiển thị
+		at java.util.concurrent.CompletableFuture.reportGet(CompletableFuture.java:372)
+		at java.util.concurrent.CompletableFuture.get(CompletableFuture.java:2072)
+		at me.meocoder.quickshare.data.discovery.LanDiscovery.refresh(LanDiscovery.kt:162)
+		... 13 more
+	Caused by: java.io.IOException: Thiết bị không còn hiển thị
+		at me.meocoder.quickshare.data.discovery.LanDiscovery.refresh$lambda$7(LanDiscovery.kt:151)
+		at me.meocoder.quickshare.data.discovery.LanDiscovery.$r8$lambda$JzLuFlYoDfBQoQNFG3XxVHKHgHI(LanDiscovery.kt:0)
+		at me.meocoder.quickshare.data.discovery.LanDiscovery$$ExternalSyntheticLambda6.run(D8$$SyntheticClass:0)
+		at android.os.Handler.handleCallback(Handler.java:1154)
+		at android.os.Handler.dispatchMessageImpl(Handler.java:140)
+		at android.os.Handler.dispatchMessage(Handler.java:129)
+		at android.os.Looper.loopOnce(Looper.java:316)
+		at android.os.Looper.loop(Looper.java:422)
+		at android.app.ActivityThread.main(ActivityThread.java:10945)
+		at java.lang.reflect.Method.invoke(Native Method)
+		at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:620)
+		at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1010)
+Caused by: java.io.IOException: Không kết nối được Bluetooth RFCOMM: read failed, socket might closed or timeout, read ret: -1
+	at me.meocoder.quickshare.data.discovery.BluetoothFallback.connect(BluetoothFallback.kt:107)
+	at me.meocoder.quickshare.service.TransferService.sendTo$lambda$58$openBluetoothSession(TransferService.kt:337)
+	... 9 more
+Caused by: java.io.IOException: read failed, socket might closed or timeout, read ret: -1
+	at android.bluetooth.BluetoothSocket.readAll(BluetoothSocket.java:1484)
+	at android.bluetooth.BluetoothSocket.readInt(BluetoothSocket.java:1502)
+	at android.bluetooth.BluetoothSocket.connect(BluetoothSocket.java:776)
+	at me.meocoder.quickshare.data.discovery.BluetoothFallback.connect(BluetoothFallback.kt:99)
+	... 10 more
+
+2026-12-07 23:06:49.513 +0700 [SERVICE] BT SCAN started FEF3 extended=true
+2026-12-07 23:06:53.544 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:06:53.583 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:06:53.585 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 23:06:53.747 +0700 [NSD] LOST IzNXUEP8n14AAA
+2026-12-07 23:06:54.774 +0700 [NSD] FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 23:06:54.781 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 23:06:54.783 +0700 [NSD] UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+
+--- Recent on-screen events ---
+23:06:18 PROTOCOL RX PLAINTEXT CONTROL type=KEEP_ALIVE bytes=12 authenticated=false
+23:06:23 PROTOCOL RX PLAINTEXT CONTROL type=KEEP_ALIVE bytes=12 authenticated=false
+23:06:23 PROTOCOL READER STOP ProtocolException: Too many plaintext keepalives
+23:06:23 TRANSFER FAILED ProtocolException: Too many plaintext keepalives
+23:06:23 BT SCAN started FEF3 extended=true
+23:06:25 FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+23:06:25 TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+23:06:25 UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+23:06:26 LOST IzNXUEP8n14AAA
+23:06:27 FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+23:06:27 TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+23:06:27 UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+23:06:39 STAGE Đang cập nhật địa chỉ thiết bị nhận…
+23:06:39 BLE SEND BLE FE2C đã bật; truyền tệp vẫn dùng LAN.
+23:06:39 TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+23:06:39 UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+23:06:39 LAN TRY round=1 route=network-factory host=192.168.120.126 port=53601
+23:06:39 STAGE Đang kết nối tới thiết bị nhận (1/2)…
+23:06:43 LAN FAILED route=network-factory host=192.168.120.126 port=53601 elapsedMs=4009 SocketTimeoutException: failed to connect to /192.168.120.126 (port 53601) from /192.168.120.108 (port 43670) after 4000ms
+23:06:43 LAN TRY round=1 route=network-factory host=fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601
+23:06:43 STAGE Đang kết nối tới thiết bị nhận (1/2)…
+23:06:46 LOST IzNXUEP8n14AAA
+23:06:47 LAN FAILED route=network-factory host=fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 elapsedMs=4018 SocketTimeoutException: failed to connect to /fe80::9cf5:2cff:fe94:49a4%wlan0 (port 53601) from /fe80::9c21:5eff:fec0:a056%wlan0 (port 40352) after 4000ms
+23:06:47 STAGE Đang tìm lại địa chỉ và thử kết nối lần 2/2…
+23:06:47 LAN RESOLVE FAILED round=2 Không cập nhật được thiết bị. Mở Quick Share ở máy nhận và thử lại.
+23:06:47 STAGE Đang thử thiết lập phiên qua Bluetooth…
+23:06:47 BT RFCOMM TRY service=a82efa21-ae5c-3dde-9bbc-f16da7b16c5a
+23:06:48 FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+23:06:48 TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+23:06:48 UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+23:06:48 LOST IzNXUEP8n14AAA
+23:06:49 TRANSFER FAILED IOException: Không thiết lập được phiên qua LAN và Bluetooth. Hãy chia sẻ file log để kiểm tra.
+23:06:49 BT SCAN started FEF3 extended=true
+23:06:53 FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+23:06:53 TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+23:06:53 UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+23:06:53 LOST IzNXUEP8n14AAA
+23:06:54 FOUND IzNXUEP8n14AAA type=_FC9F5ED42C8A._tcp.
+23:06:54 TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+23:06:54 UPDATED IzNXUEP8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+
+--- Last failure ---
+Bước: Đang thử thiết lập phiên qua Bluetooth…
+java.io.IOException: Không thiết lập được phiên qua LAN và Bluetooth. Hãy chia sẻ file log để kiểm tra.
+	at me.meocoder.quickshare.service.TransferService.sendTo$lambda$58$openBluetoothSession(TransferService.kt:356)
+	at me.meocoder.quickshare.service.TransferService.sendTo$lambda$58(TransferService.kt:390)
+	at me.meocoder.quickshare.service.TransferService.$r8$lambda$PzTlg-1pT0hAybGdJvHG5VLf62E(TransferService.kt:0)
+	at me.meocoder.quickshare.service.TransferService$$ExternalSyntheticLambda15.invoke(D8$$SyntheticClass:0)
+	at me.meocoder.quickshare.service.TransferService.runTransfer$lambda$65(TransferService.kt:421)
+	at me.meocoder.quickshare.service.TransferService.$r8$lambda$8StBsEcSpnJr6c2BmHLXeGqxd7s(TransferService.kt:0)
+	at me.meocoder.quickshare.service.TransferService$$ExternalSyntheticLambda23.run(D8$$SyntheticClass:0)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+	at java.lang.Thread.run(Thread.java:1603)
+	Suppressed: java.io.IOException: Không kết nối được cổng nhận của thiết bị. Hãy mở màn hình nhận Quick Share, bật hiển thị với mọi người và kiểm tra hai máy cùng Wi-Fi.
+		at me.meocoder.quickshare.data.PeerConnector.connect(PeerConnector.kt:56)
+		at me.meocoder.quickshare.service.TransferService.sendTo$lambda$58(TransferService.kt:361)
+		... 8 more
+		Suppressed: java.net.SocketTimeoutException: failed to connect to /192.168.120.126 (port 53601) from /192.168.120.108 (port 43670) after 4000ms
+			at libcore.io.IoBridge.connectErrno(IoBridge.java:235)
+			at libcore.io.IoBridge.connect(IoBridge.java:179)
+			at java.net.PlainSocketImpl.socketConnect(PlainSocketImpl.java:142)
+			at java.net.AbstractPlainSocketImpl.doConnect(AbstractPlainSocketImpl.java:391)
+			at java.net.AbstractPlainSocketImpl.connectToAddress(AbstractPlainSocketImpl.java:230)
+			at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:212)
+			at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:436)
+			at java.net.Socket.connect(Socket.java:655)
+			at me.meocoder.quickshare.data.PeerConnector.connect(PeerConnector.kt:42)
+			... 9 more
+		Suppressed: java.net.SocketTimeoutException: failed to connect to /fe80::9cf5:2cff:fe94:49a4%wlan0 (port 53601) from /fe80::9c21:5eff:fec0:a056%wlan0 (port 40352) after 4000ms
+			at libcore.io.IoBridge.connectErrno(IoBridge.java:235)
+			at libcore.io.IoBridge.connect(IoBridge.java:179)
+			at java.net.PlainSocketImpl.socketConnect(PlainSocketImpl.java:142)
+			at java.net.AbstractPlainSocketImpl.doConnect(AbstractPlainSocketImpl.java:391)
+			at java.net.AbstractPlainSocketImpl.connectToAddress(AbstractPlainSocketImpl.java:230)
+			at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:212)
+			at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:436)
+			at java.net.Socket.connect(Socket.java:655)
+			at me.meocoder.quickshare.data.PeerConnector.connect(PeerConnector.kt:42)
+			... 9 more
+	Caused by: java.io.IOException: Không cập nhật được thiết bị. Mở Quick Share ở máy nhận và thử lại.
+		at me.meocoder.quickshare.data.discovery.LanDiscovery.refresh(LanDiscovery.kt:169)
+		at me.meocoder.quickshare.service.TransferService.sendTo$lambda$58$lambda$53(TransferService.kt:363)
+		at me.meocoder.quickshare.service.TransferService.$r8$lambda$nAdZ7hj9xkiXprOW5Ou-HifEL3I(TransferService.kt:0)
+		at me.meocoder.quickshare.service.TransferService$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+		at me.meocoder.quickshare.data.PeerConnector.connect(PeerConnector.kt:22)
+		... 9 more
+	Caused by: java.util.concurrent.ExecutionException: java.io.IOException: Thiết bị không còn hiển thị
+		at java.util.concurrent.CompletableFuture.reportGet(CompletableFuture.java:372)
+		at java.util.concurrent.CompletableFuture.get(CompletableFuture.java:2072)
+		at me.meocoder.quickshare.data.discovery.LanDiscovery.refresh(LanDiscovery.kt:162)
+		... 13 more
+	Caused by: java.io.IOException: Thiết bị không còn hiển thị
+		at me.meocoder.quickshare.data.discovery.LanDiscovery.refresh$lambda$7(LanDiscovery.kt:151)
+		at me.meocoder.quickshare.data.discovery.LanDiscovery.$r8$lambda$JzLuFlYoDfBQoQNFG3XxVHKHgHI(LanDiscovery.kt:0)
+		at me.meocoder.quickshare.data.discovery.LanDiscovery$$ExternalSyntheticLambda6.run(D8$$SyntheticClass:0)
+		at android.os.Handler.handleCallback(Handler.java:1154)
+		at android.os.Handler.dispatchMessageImpl(Handler.java:140)
+		at android.os.Handler.dispatchMessage(Handler.java:129)
+		at android.os.Looper.loopOnce(Looper.java:316)
+		at android.os.Looper.loop(Looper.java:422)
+		at android.app.ActivityThread.main(ActivityThread.java:10945)
+		at java.lang.reflect.Method.invoke(Native Method)
+		at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:620)
+		at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1010)
+Caused by: java.io.IOException: Không kết nối được Bluetooth RFCOMM: read failed, socket might closed or timeout, read ret: -1
+	at me.meocoder.quickshare.data.discovery.BluetoothFallback.connect(BluetoothFallback.kt:107)
+	at me.meocoder.quickshare.service.TransferService.sendTo$lambda$58$openBluetoothSession(TransferService.kt:337)
+	... 9 more
+Caused by: java.io.IOException: read failed, socket might closed or timeout, read ret: -1
+	at android.bluetooth.BluetoothSocket.readAll(BluetoothSocket.java:1484)
+	at android.bluetooth.BluetoothSocket.readInt(BluetoothSocket.java:1502)
+	at android.bluetooth.BluetoothSocket.connect(BluetoothSocket.java:776)
+	at me.meocoder.quickshare.data.discovery.BluetoothFallback.connect(BluetoothFallback.kt:99)
+	... 10 more
+

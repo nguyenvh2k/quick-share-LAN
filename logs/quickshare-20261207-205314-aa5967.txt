@@ -1,0 +1,81 @@
+QuickShare diagnostic report
+exportedAt=Mon Dec 07 20:53:14 GMT+07:00 2026
+app=0.17 manufacturer=vivo model=V2419A Android=17 sdk=37 targetSdk=36
+lanPermissionMode=legacy-target; LAN access uses INTERNET implicit grant (ACCESS_LOCAL_NETWORK not declared/requested)
+permission=android.permission.BLUETOOTH_ADVERTISE granted=true
+permission=android.permission.BLUETOOTH_SCAN granted=true
+permission=android.permission.BLUETOOTH_CONNECT granted=true
+permission=android.permission.NEARBY_WIFI_DEVICES granted=true
+activeNetwork=118
+network=118 capabilities=[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=114390Kbps LinkDnBandwidth>=74998Kbps TransportInfo: <SSID: <unknown ssid>, BSSID: 02:**:**:**:00:00, MAC: 02:**:**:**:00:00, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11ax, RSSI: -50, Link speed: 1201Mbps, Tx Link speed: 960Mbps, Max Supported Tx Link speed: 1200Mbps, Calculated Tx : 1038Mbps, Rx Link speed: 567Mbps, Max Supported Rx Link speed: 1200Mbps, Calculated Rx : 516Mbps, Frequency: 5745MHz, Net ID: -1, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: -1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none><none>MLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -50 UnderlyingNetworks: Null]
+interface=wlan0 addresses=[fe80::9c21:5eff:fec0:a056/64, 192.168.120.108/24] routes=[192.168.120.0/24 -> 0.0.0.0 wlan0 mtu 0, 0.0.0.0/0 -> 192.168.120.1 wlan0 mtu 0, fe80::/64 -> :: wlan0 mtu 0]
+network=142 capabilities=[ Transports: CELLULAR Capabilities: IMS&NOT_METERED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&MMTEL&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=14Kbps LinkDnBandwidth>=14Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 2]> SubscriptionIds: {2} UnderlyingNetworks: Null]
+interface=ccmni2 addresses=[28.65.90.59/32] routes=[0.0.0.0/0 -> 28.65.90.59 ccmni2 mtu 0, 28.65.90.59/32 -> 0.0.0.0 ccmni2 mtu 0]
+network=162 capabilities=[ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=16918Kbps LinkDnBandwidth>=38140Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 1]> SubscriptionIds: {1} UnderlyingNetworks: Null]
+interface=ccmni0 addresses=[10.76.16.73/32] routes=[0.0.0.0/0 -> 10.76.16.73 ccmni0 mtu 0, 10.76.16.73/32 -> 0.0.0.0 ccmni0 mtu 0]
+network=166 capabilities=[ Transports: CELLULAR Capabilities: IMS&NOT_METERED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&MMTEL&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=14Kbps LinkDnBandwidth>=14Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 1]> SubscriptionIds: {1} UnderlyingNetworks: Null]
+interface=ccmni1 addresses=[9.237.118.121/32, 2001:ee0:64d:a0e8:f0fd:fd4e:1d01:7e11/64] routes=[0.0.0.0/0 -> 9.237.118.121 ccmni1 mtu 0, ::/0 -> :: ccmni1 mtu 0, 9.237.118.121/32 -> 0.0.0.0 ccmni1 mtu 0, 2001:ee0:64d:a0e8::/64 -> :: ccmni1 mtu 0]
+
+debug=true receiving=true discovering=true busy=false sending=false
+status=Đang hiển thị trong cùng Wi-Fi
+
+--- Persistent events (oldest first) ---
+2026-12-07 20:52:13.511 +0700 [LOG] Debug enabled
+app=0.17 manufacturer=vivo model=V2419A Android=17 sdk=37 targetSdk=36
+lanPermissionMode=legacy-target; LAN access uses INTERNET implicit grant (ACCESS_LOCAL_NETWORK not declared/requested)
+permission=android.permission.BLUETOOTH_ADVERTISE granted=false
+permission=android.permission.BLUETOOTH_SCAN granted=false
+permission=android.permission.BLUETOOTH_CONNECT granted=false
+permission=android.permission.NEARBY_WIFI_DEVICES granted=false
+activeNetwork=118
+network=118 capabilities=[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=114390Kbps LinkDnBandwidth>=74998Kbps TransportInfo: <SSID: <unknown ssid>, BSSID: 02:**:**:**:00:00, MAC: 02:**:**:**:00:00, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11ax, RSSI: -50, Link speed: 1201Mbps, Tx Link speed: 960Mbps, Max Supported Tx Link speed: 1200Mbps, Calculated Tx : 1038Mbps, Rx Link speed: 567Mbps, Max Supported Rx Link speed: 1200Mbps, Calculated Rx : 516Mbps, Frequency: 5745MHz, Net ID: -1, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: -1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none><none>MLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -50 UnderlyingNetworks: Null]
+interface=wlan0 addresses=[fe80::9c21:5eff:fec0:a056/64, 192.168.120.108/24] routes=[192.168.120.0/24 -> 0.0.0.0 wlan0 mtu 0, 0.0.0.0/0 -> 192.168.120.1 wlan0 mtu 0, fe80::/64 -> :: wlan0 mtu 0]
+network=142 capabilities=[ Transports: CELLULAR Capabilities: IMS&NOT_METERED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&MMTEL&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=14Kbps LinkDnBandwidth>=14Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 2]> SubscriptionIds: {2} UnderlyingNetworks: Null]
+interface=ccmni2 addresses=[28.65.90.59/32] routes=[0.0.0.0/0 -> 28.65.90.59 ccmni2 mtu 0, 28.65.90.59/32 -> 0.0.0.0 ccmni2 mtu 0]
+network=162 capabilities=[ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=16918Kbps LinkDnBandwidth>=38140Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 1]> SubscriptionIds: {1} UnderlyingNetworks: Null]
+interface=ccmni0 addresses=[10.76.16.73/32] routes=[0.0.0.0/0 -> 10.76.16.73 ccmni0 mtu 0, 10.76.16.73/32 -> 0.0.0.0 ccmni0 mtu 0]
+network=166 capabilities=[ Transports: CELLULAR Capabilities: IMS&NOT_METERED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&MMTEL&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=14Kbps LinkDnBandwidth>=14Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 1]> SubscriptionIds: {1} UnderlyingNetworks: Null]
+interface=ccmni1 addresses=[9.237.118.121/32, 2001:ee0:64d:a0e8:f0fd:fd4e:1d01:7e11/64] routes=[0.0.0.0/0 -> 9.237.118.121 ccmni1 mtu 0, ::/0 -> :: ccmni1 mtu 0, 9.237.118.121/32 -> 0.0.0.0 ccmni1 mtu 0, 2001:ee0:64d:a0e8::/64 -> :: ccmni1 mtu 0]
+
+2026-12-07 20:52:17.278 +0700 [USER] command=me.meocoder.quickshare.START peer=null
+2026-12-07 20:52:17.295 +0700 [SERVICE] command=me.meocoder.quickshare.START
+2026-12-07 20:52:17.312 +0700 [SERVICE] LISTEN port=43997 hosts=fe80::9c21:5eff:fec0:a056, 192.168.120.108 network=118
+2026-12-07 20:52:18.305 +0700 [NSD] REGISTERED name=IzM5cXb8n14AAA port=43997 network=118
+2026-12-07 20:52:18.322 +0700 [SERVICE] BT SCAN started FEF3 extended=true
+2026-12-07 20:52:18.356 +0700 [NSD] FOUND I08wSHT8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 20:52:18.357 +0700 [NSD] FOUND IzZCREv8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 20:52:18.358 +0700 [NSD] FOUND I1pIUEf8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 20:52:18.359 +0700 [SERVICE] BLE BLE FE2C đã bật; truyền tệp vẫn dùng LAN.
+2026-12-07 20:52:18.377 +0700 [NSD] TXT keys={n=32} btRoute=false
+2026-12-07 20:52:18.378 +0700 [NSD] UPDATED I08wSHT8n14AAA hosts=192.168.120.108, fe80::9c21:5eff:fec0:a056%wlan0 port=33803 network=118
+2026-12-07 20:52:18.379 +0700 [SERVICE] BT ADVERT bytes=17 classicRoute=false
+2026-12-07 20:52:18.400 +0700 [NSD] TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+2026-12-07 20:52:18.401 +0700 [NSD] UPDATED IzZCREv8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+2026-12-07 20:52:18.421 +0700 [NSD] TXT keys={n=40} btRoute=false
+2026-12-07 20:52:18.421 +0700 [NSD] UPDATED I1pIUEf8n14AAA hosts=192.168.120.111, fe80::77e:1ce1:6951:f06%wlan0 port=63581 network=118
+2026-12-07 20:52:18.477 +0700 [SERVICE] BT ADVERT bytes=17 classicRoute=false
+2026-12-07 20:52:19.316 +0700 [NSD] FOUND IzM5cXb8n14AAA type=_FC9F5ED42C8A._tcp.
+2026-12-07 20:52:19.835 +0700 [SERVICE] BT ADVERT bytes=17 classicRoute=false
+2026-12-07 20:52:19.941 +0700 [SERVICE] BT ADVERT bytes=17 classicRoute=false
+2026-12-07 20:52:20.566 +0700 [SERVICE] BT ADVERT bytes=17 classicRoute=false
+
+--- Recent on-screen events ---
+20:52:17 LISTEN port=43997 hosts=fe80::9c21:5eff:fec0:a056, 192.168.120.108 network=118
+20:52:18 REGISTERED name=IzM5cXb8n14AAA port=43997 network=118
+20:52:18 BT SCAN started FEF3 extended=true
+20:52:18 FOUND I08wSHT8n14AAA type=_FC9F5ED42C8A._tcp.
+20:52:18 FOUND IzZCREv8n14AAA type=_FC9F5ED42C8A._tcp.
+20:52:18 FOUND I1pIUEf8n14AAA type=_FC9F5ED42C8A._tcp.
+20:52:18 BLE BLE FE2C đã bật; truyền tệp vẫn dùng LAN.
+20:52:18 TXT keys={n=32} btRoute=false
+20:52:18 UPDATED I08wSHT8n14AAA hosts=192.168.120.108, fe80::9c21:5eff:fec0:a056%wlan0 port=33803 network=118
+20:52:18 BT ADVERT bytes=17 classicRoute=false
+20:52:18 TXT keys={b=23, f=4, n=66, IPv4=15} btRoute=true
+20:52:18 UPDATED IzZCREv8n14AAA hosts=192.168.120.126, fe80::9cf5:2cff:fe94:49a4%wlan0 port=53601 network=118
+20:52:18 TXT keys={n=40} btRoute=false
+20:52:18 UPDATED I1pIUEf8n14AAA hosts=192.168.120.111, fe80::77e:1ce1:6951:f06%wlan0 port=63581 network=118
+20:52:18 BT ADVERT bytes=17 classicRoute=false
+20:52:19 FOUND IzM5cXb8n14AAA type=_FC9F5ED42C8A._tcp.
+20:52:19 BT ADVERT bytes=17 classicRoute=false
+20:52:19 BT ADVERT bytes=17 classicRoute=false
+20:52:20 BT ADVERT bytes=17 classicRoute=false

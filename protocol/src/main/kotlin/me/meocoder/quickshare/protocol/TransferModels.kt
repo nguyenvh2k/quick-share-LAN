@@ -18,8 +18,12 @@ interface FileSink {
 }
 interface TransferObserver {
     fun stage(message: String) {}
+    fun diagnostic(message: String) {}
     fun confirm(offer: Offer): Boolean
     fun progress(bytes: Long, total: Long) {}
 }
 class TransferRejected(message: String) : java.io.IOException(message)
 class TransferCancelled : java.io.IOException("Transfer cancelled")
+class BootstrapFailure(cause: Throwable) : java.io.IOException("Thiết bị nhận chưa phản hồi bước thiết lập kết nối", cause)
+class TransferUnconfirmed(cause: Throwable) : java.io.IOException(
+    "Đã gửi toàn bộ dữ liệu nhưng chưa nhận xác nhận cuối. Hãy kiểm tra tệp trên thiết bị nhận trước khi gửi lại.", cause)

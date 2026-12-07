@@ -6,7 +6,8 @@ import me.meocoder.quickshare.protocol.SharedFile
 import java.net.InetAddress
 
 data class Peer(val id: String, val name: String, val host: InetAddress, val port: Int,
-    val network: android.net.Network? = null)
+    val network: android.net.Network? = null,
+    val addresses: List<InetAddress> = listOf(host), val bluetoothMac: String? = null)
 data class SelectedFile(val uri: Uri, val file: SharedFile)
 data class TransferUi(
     val receiving: Boolean = false,

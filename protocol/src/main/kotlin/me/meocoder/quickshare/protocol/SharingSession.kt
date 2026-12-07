@@ -13,10 +13,22 @@ import java.util.concurrent.TimeUnit
  * Independent LAN-only Nearby Share implementation. No GMS calls.
  * Blocking API: run on a worker and close() to cancel, never on the main thread.
  */
-class SharingSession(socket: Socket, private val observer: TransferObserver) : Closeable {
-    private val wire = WireConnection(socket)
+class SharingSession(private val wire: WireConnection, private val observer: TransferObserver,
+                     private val incomingRequest: ByteArray? = null,
+                     private val medium: Medium = Medium.WIFI_LAN,
+                     private val wifiDirect: WifiDirectUpgrade? = null) : Closeable {
+    enum class Medium { WIFI_LAN, BLUETOOTH, BLE }
+    constructor(socket: Socket, observer: TransferObserver, incomingRequest: ByteArray? = null) :
+        this(WireConnection(socket), observer, incomingRequest)
     @Volatile private var pipe: SecurePipe? = null
     @Volatile private var cancelled = false
+    private var peerSafeDisconnectVersion = 0
+    private val outgoingPayloadIds = mutableSetOf<Long>()
+    private fun freshPayloadId(): Long {
+        var id: Long
+        do { id = SecureRandom().nextLong() and Long.MAX_VALUE } while (id == 0L || !outgoingPayloadIds.add(id))
+        return id
+    }
     private fun checkActive() { if (cancelled) throw TransferCancelled() }
 
     fun receive(sink: FileSink) {
@@ -24,7 +36,7 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
         var committed = false
         try {
             observer.stage("Đang thiết lập kết nối bảo mật…")
-            val request = O.OfflineFrame.parseFrom(wire.readOrNull() ?: throw EmptyIncomingConnection())
+            val request = O.OfflineFrame.parseFrom(incomingRequest ?: wire.readOrNull() ?: throw EmptyIncomingConnection())
             if (request.version != O.OfflineFrame.Version.V1 ||
                 request.v1.type != O.V1Frame.FrameType.CONNECTION_REQUEST ||
                 !request.v1.hasConnectionRequest()) throw ProtocolException("Expected connection request")
@@ -34,8 +46,15 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
             val keys = Handshake.server(wire)
             acceptConnection()
             readConnectionResponse()
-            SecurePipe(wire, keys).use { secure ->
+            SecurePipe(wire, keys, hostingAllowed = medium == Medium.BLE && wifiDirect != null,
+                diagnostic = observer::diagnostic).use { secure ->
                 pipe = secure
+                if (medium == Medium.BLE && wifiDirect != null &&
+                    request.v1.connectionRequest.mediumsList.contains(O.ConnectionRequestFrame.Medium.WIFI_DIRECT)) {
+                    observer.stage("Đang tạo đường nhận Wi-Fi Direct…")
+                    val upgraded = secure.offerWifiDirect(request.v1.connectionRequest.endpointId, wifiDirect)
+                    observer.diagnostic("RECEIVE TRANSPORT ${if (upgraded) "WIFI_DIRECT" else "BLE"}")
+                }
                 observer.stage("Đang xác thực phiên chia sẻ…")
                 pair(secure)
                 observer.stage("Đang nhận danh sách tệp…")
@@ -105,6 +124,7 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
                     }
                 }
                 observer.stage("Đã nhận và lưu ${files.size} tệp")
+                secure.awaitDisconnect()
             }
         } finally {
             outputs.values.forEach { runCatching { it.close() } }
@@ -115,24 +135,46 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
 
     fun send(name: String, peerName: String, files: List<OutgoingFile>) {
         validate(files.map { it.file })
+        // Payload IDs are session data, not persistent file identities. Never reuse a selected
+        // file's ID on the next send, and avoid negative/zero IDs in stock receiver bookkeeping.
+        val prepared = files.map { outgoing ->
+            OutgoingFile(outgoing.file.copy(id = freshPayloadId()), outgoing.open)
+        }
+        var secureEstablished = false
+        val endpointId = DiscoveryRecord.endpointId()
         try {
+            wire.setReadTimeout(10_000)
             observer.stage("Đang thiết lập kết nối bảo mật…")
             wire.write(offline(O.V1Frame.newBuilder().setType(O.V1Frame.FrameType.CONNECTION_REQUEST)
                 .setConnectionRequest(O.ConnectionRequestFrame.newBuilder()
-                    .setEndpointId(DiscoveryRecord.endpointId()).setEndpointName(name)
+                    .setEndpointId(endpointId).setEndpointName(name)
                     .setEndpointInfo(DiscoveryRecord.endpointInfo(name).bs())
-                    .setNonce(SecureRandom().nextInt()).addMediums(O.ConnectionRequestFrame.Medium.WIFI_LAN)
+                    .setNonce(SecureRandom().nextInt()).addMediums(if (medium == Medium.BLUETOOTH)
+                        O.ConnectionRequestFrame.Medium.BLUETOOTH else O.ConnectionRequestFrame.Medium.WIFI_LAN)
+                    .apply { if (medium == Medium.BLUETOOTH && wifiDirect != null) {
+                        addMediums(O.ConnectionRequestFrame.Medium.WIFI_DIRECT)
+                        setMediumMetadata(O.MediumMetadata.newBuilder().setSupports5Ghz(wifiDirect.supports5Ghz)
+                            .setMediumRole(O.MediumRole.newBuilder().setSupportWifiDirectGroupClient(true)
+                                .setSupportWifiDirectGroupOwner(false)))
+                    } }
                     .setKeepAliveIntervalMillis(5_000).setKeepAliveTimeoutMillis(45_000))).toByteArray())
             observer.stage("Đang bắt tay bảo mật với thiết bị nhận…")
             val keys = Handshake.client(wire)
-            readConnectionResponse()
             acceptConnection()
-            SecurePipe(wire, keys).use { secure ->
+            readConnectionResponse()
+            secureEstablished = true
+            wire.setReadTimeout(45_000)
+            SecurePipe(wire, keys, diagnostic = observer::diagnostic).use { secure ->
                 pipe = secure
+                if (medium == Medium.BLUETOOTH && wifiDirect != null) {
+                    // Let native group setup overlap pairing, metadata and user consent.
+                    secure.requestWifiDirect(wifiDirect.supports5Ghz)
+                }
                 observer.stage("Đang xác thực phiên chia sẻ…")
                 pair(secure)
                 val introduction = P.IntroductionFrame.newBuilder()
-                files.forEach { outgoing ->
+                    .setUseCase(P.IntroductionFrame.SharingUseCase.NEARBY_SHARE)
+                prepared.forEach { outgoing ->
                     val file = outgoing.file
                     introduction.addFileMetadata(P.FileMetadata.newBuilder().setId(file.id)
                         .setPayloadId(file.id).setName(file.name).setSize(file.size)
@@ -141,7 +183,7 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
                 observer.stage("Đang gửi danh sách tệp…")
                 sendShare(secure, P.V1Frame.newBuilder().setType(P.V1Frame.FrameType.INTRODUCTION)
                     .setIntroduction(introduction))
-                val offer = Offer(peerName, keys.pin, files.map { it.file })
+                val offer = Offer(peerName, keys.pin, prepared.map { it.file })
                 observer.stage("Đối chiếu mã trên hai thiết bị…")
                 if (!observer.confirm(offer)) {
                     sendShare(secure, P.V1Frame.newBuilder().setType(P.V1Frame.FrameType.CANCEL))
@@ -153,11 +195,16 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
                 if (response.v1.type != P.V1Frame.FrameType.RESPONSE ||
                     response.v1.connectionResponse.status != P.ConnectionResponseFrame.Status.ACCEPT)
                     throw TransferRejected("Thiết bị nhận chưa đồng ý hoặc không đủ dung lượng")
+                if (medium == Medium.BLUETOOTH && wifiDirect != null) {
+                    observer.stage("Đang chuyển đường truyền sang Wi-Fi Direct…")
+                    val upgraded = secure.tryWifiDirect(endpointId, wifiDirect)
+                    observer.diagnostic("TRANSPORT ${if (upgraded) "WIFI_DIRECT" else "BLUETOOTH"}")
+                }
                 observer.stage("Đang gửi tệp…")
                 var sent = 0L
                 observer.progress(sent, offer.totalBytes)
                 val buffer = ByteArray(32 * 1024)
-                for ((index, outgoing) in files.withIndex()) {
+                for ((index, outgoing) in prepared.withIndex()) {
                     observer.stage("Đang gửi tệp ${index + 1}/${files.size}…")
                     val file = outgoing.file
                     var offset = 0L
@@ -177,20 +224,40 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
                     }
                     secure.chunk(file, O.PayloadTransferFrame.PayloadHeader.PayloadType.FILE,
                         offset, byteArrayOf(), true)
+                    observer.diagnostic("TX FILE END id=${file.id} size=${file.size} offset=$offset")
                 }
+                // Ask a capable peer to drain its incoming pipeline after the last file frame.
+                // Keep requiring payload receipts; safe-disconnect ACK alone is not file confirmation.
+                if (peerSafeDisconnectVersion >= 1) runCatching { secure.requestSafeDisconnect() }
+                // Google's safe-disconnect versions 1..5 do not negotiate per-payload ACKs.
+                // We advertise v1: accept its authenticated session-drain ACK after every FILE
+                // terminator has been written, but never treat a plain EOF as confirmation.
+                val allowSessionAck = minOf(LOCAL_SAFE_DISCONNECT_VERSION, peerSafeDisconnectVersion) in 1..5
                 // Receipts can be delayed or reordered. Never block the next file on an ACK.
                 // Still require every receipt before reporting a successful batch.
                 observer.stage("Đang chờ xác nhận ${files.size} tệp…")
                 val receiptDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(45)
-                for ((index, outgoing) in files.withIndex()) {
+                for ((index, outgoing) in prepared.withIndex()) {
                     checkActive()
                     observer.stage("Đang kiểm tra xác nhận tệp ${index + 1}/${files.size}…")
-                    secure.awaitAck(outgoing.file, receiptDeadline)
+                    try { secure.awaitAck(outgoing.file, receiptDeadline, allowSessionAck) }
+                    catch (e: java.io.IOException) {
+                        checkActive()
+                        if (e is java.io.EOFException || e is java.net.SocketTimeoutException ||
+                            (e is ProtocolException && e.message == "No receipt from peer"))
+                            throw TransferUnconfirmed(e)
+                        throw e
+                    }
                 }
-                runCatching { secure.send(O.V1Frame.newBuilder().setType(O.V1Frame.FrameType.DISCONNECTION)
-                    .setDisconnection(O.DisconnectionFrame.newBuilder())) }
-                observer.stage("Thiết bị nhận đã xác nhận đủ ${files.size} tệp")
+                secure.finishOutgoing()
+                checkActive()
+                observer.stage("Đã gửi ${files.size} tệp và hoàn tất xác nhận phiên")
             }
+        } catch (e: java.io.IOException) {
+            checkActive()
+            if (!secureEstablished && (e is java.net.SocketTimeoutException ||
+                e is java.io.EOFException || e is java.net.SocketException)) throw BootstrapFailure(e)
+            throw e
         } finally { close() }
     }
 
@@ -198,6 +265,7 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
         .setType(O.V1Frame.FrameType.CONNECTION_RESPONSE)
         .setConnectionResponse(O.ConnectionResponseFrame.newBuilder().setStatus(0)
             .setResponse(O.ConnectionResponseFrame.ResponseStatus.ACCEPT)
+            .setMultiplexSocketBitmask(0).setSafeToDisconnectVersion(LOCAL_SAFE_DISCONNECT_VERSION)
             .setOsInfo(O.OsInfo.newBuilder().setType(O.OsInfo.OsType.ANDROID)))).toByteArray())
 
     private fun readConnectionResponse() {
@@ -210,6 +278,8 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
             (response.hasStatus() && response.status != 0) ||
             (response.hasResponse() && response.response != O.ConnectionResponseFrame.ResponseStatus.ACCEPT))
             throw TransferRejected("Peer rejected connection")
+        peerSafeDisconnectVersion = response.safeToDisconnectVersion
+        observer.diagnostic("PEER RESPONSE safeDisconnectVersion=$peerSafeDisconnectVersion os=${response.osInfo.type}")
     }
     private fun pair(secure: SecurePipe) {
         sendShare(secure, P.V1Frame.newBuilder().setType(P.V1Frame.FrameType.PAIRED_KEY_ENCRYPTION)
@@ -227,7 +297,7 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
     }
     private fun sendShare(secure: SecurePipe, v1: P.V1Frame.Builder) {
         val bytes = P.Frame.newBuilder().setVersion(P.Frame.Version.V1).setV1(v1).build().toByteArray()
-        val payload = SharedFile(SecureRandom().nextLong(), "", bytes.size.toLong())
+        val payload = SharedFile(freshPayloadId(), "", bytes.size.toLong())
         secure.chunk(payload, O.PayloadTransferFrame.PayloadHeader.PayloadType.BYTES, 0, bytes, false)
         secure.chunk(payload, O.PayloadTransferFrame.PayloadHeader.PayloadType.BYTES, payload.size, byteArrayOf(), true)
     }
@@ -271,9 +341,11 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
     override fun close() {
         cancelled = true
         pipe?.close()
+        runCatching { wifiDirect?.close() }
         runCatching { wire.close() }
     }
     companion object {
+        private const val LOCAL_SAFE_DISCONNECT_VERSION = 1
         /** Samsung can acknowledge consent with RESPONSE before sending file chunks. */
         internal fun handleReceiveControl(frame: P.Frame) {
             when (frame.v1.type) {

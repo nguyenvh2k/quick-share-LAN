@@ -4,6 +4,8 @@ import me.meocoder.quickshare.R
 import me.meocoder.quickshare.MainActivity
 import me.meocoder.quickshare.model.*
 import me.meocoder.quickshare.data.TransferStateStore
+import me.meocoder.quickshare.data.PeerConnector
+import me.meocoder.quickshare.data.DiagnosticLog
 import me.meocoder.quickshare.data.discovery.*
 import me.meocoder.quickshare.data.storage.*
 import android.app.Notification
@@ -29,21 +31,35 @@ import me.meocoder.quickshare.protocol.Offer
 import me.meocoder.quickshare.protocol.OutgoingFile
 import me.meocoder.quickshare.protocol.SharingSession
 import me.meocoder.quickshare.protocol.TransferCancelled
+import me.meocoder.quickshare.protocol.TransferUnconfirmed
+import me.meocoder.quickshare.protocol.BootstrapFailure
 import me.meocoder.quickshare.protocol.TransferObserver
+import me.meocoder.quickshare.protocol.WireConnection
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.RejectedExecutionException
+import java.util.Collections
+import java.io.Closeable
+import java.io.IOException
 
 class TransferService : Service() {
     private val worker = Executors.newSingleThreadExecutor()
+    private val incoming = ThreadPoolExecutor(4, 4, 0, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(4))
+    private val pendingSockets = Collections.synchronizedSet(mutableSetOf<Socket>())
+    private val pendingBle = Collections.synchronizedSet(mutableSetOf<WireConnection>())
     private val guard = Any()
     private var server: ServerSocket? = null
     private var discovery: LanDiscovery? = null
     private var multicast: WifiManager.MulticastLock? = null
     private var ble: BleWakeSignal? = null
+    private var bluetoothFallback: BluetoothFallback? = null
+    private var bleReceiver: BleReceiver? = null
     @Volatile private var destroyed = false
     @Volatile private var operation: Operation? = null
     @Volatile private var consent: Consent? = null
@@ -55,10 +71,13 @@ class TransferService : Service() {
         @Volatile var cancelled = false
         @Volatile var socket: Socket? = null
         @Volatile var session: SharingSession? = null
+        @Volatile var transport: Closeable? = null
+        @Volatile var upgrading = false
         fun cancel() {
             cancelled = true
             session?.close()
             runCatching { socket?.close() }
+            runCatching { transport?.close() }
         }
     }
     private class Consent {
@@ -77,6 +96,7 @@ class TransferService : Service() {
     }
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        DiagnosticLog.event("SERVICE", "command=${intent?.action}")
         when (intent?.action) {
             START -> startLan()
             SEND -> sendTo(intent.getStringExtra(PEER) ?: "")
@@ -93,7 +113,8 @@ class TransferService : Service() {
             val connectivity = getSystemService(ConnectivityManager::class.java)
             val callback = object : ConnectivityManager.NetworkCallback() {
                 override fun onLost(lost: Network) {
-                    if (!destroyed && lost == wifiNetwork) {
+                    trace("NETWORK LOST $lost selected=$wifiNetwork")
+                    if (!destroyed && lost == wifiNetwork && operation?.upgrading != true) {
                         TransferStateStore.update { it.copy(message = "Wi-Fi đã ngắt. Kết nối lại rồi bật chia sẻ.") }
                         stopSelf()
                     }
@@ -112,20 +133,26 @@ class TransferService : Service() {
                 bind(InetSocketAddress(0))
             }
             server = listener
-            val lan = LanDiscovery(this)
+            trace("LISTEN port=${listener.localPort} hosts=${connectivity.getLinkProperties(network)?.linkAddresses?.joinToString { it.address.hostAddress.orEmpty() }} network=$network")
+            val lan = LanDiscovery(this, network)
             discovery = lan
-            lan.advertise(listener.localPort, DiscoveryRecord.endpointId(), deviceName(this),
+            val endpointId = DiscoveryRecord.endpointId()
+            lan.advertise(listener.localPort, endpointId, deviceName(this),
                 ready = {
                     TransferStateStore.update { it.copy(receiving = true, message = "Đang hiển thị trong cùng Wi-Fi") }
                     notifyStatus("Sẵn sàng nhận tệp")
                     lan.scan()
+                    bluetoothFallback = BluetoothFallback(this, ::trace).also { it.start() }
+                    bleReceiver = BleReceiver(this, endpointId, deviceName(this), ::trace, ::prepareBle).also { it.start() }
                     ble = BleWakeSignal(this).also { signal ->
                         signal.start { hint ->
+                            trace("BLE $hint")
                             if (!destroyed) TransferStateStore.update { it.copy(discoveryMessage = hint) }
                         }
                     }
                 },
                 failed = { message ->
+                    trace("ADVERTISE FAILED $message")
                     TransferStateStore.update { it.copy(message = message) }
                     stopSelf()
                 })
@@ -133,37 +160,148 @@ class TransferService : Service() {
                 try {
                     while (!destroyed && !listener.isClosed) {
                         val socket = listener.accept()
+                        trace("TCP ACCEPT remote=${socket.remoteSocketAddress} local=${socket.localSocketAddress}")
                         val wifiAddresses = connectivity.getLinkProperties(network)?.linkAddresses
                             ?.map { it.address }.orEmpty()
                         if (socket.localAddress !in wifiAddresses) {
+                            trace("TCP REJECT wrong network local=${socket.localAddress}")
                             socket.close()
                             continue
                         }
-                        val op = reserve()
-                        if (op == null) socket.close()
-                        else {
-                            op.socket = socket
-                            runTransfer(op, sending = false) { observer ->
-                                val sink = DownloadsSink(this)
-                                val session = SharingSession(socket, observer)
-                                op.session = session
-                                if (op.cancelled) { session.close(); throw TransferCancelled() }
-                                session.receive(sink)
-                                TransferStateStore.update { it.copy(saved = sink.saved) }
-                            }
+                        pendingSockets.add(socket)
+                        try {
+                            incoming.execute { prepareIncoming(socket) }
+                        } catch (_: RejectedExecutionException) {
+                            trace("TCP REJECT pending connection limit")
+                            pendingSockets.remove(socket)
+                            socket.close()
                         }
                     }
                 } catch (e: Exception) {
                     if (!destroyed && !listener.isClosed) {
+                        DiagnosticLog.event("LISTENER", "Accept loop failed", e)
                         TransferStateStore.update { it.copy(message = "Bộ nhận đã dừng: ${e.message}") }
                         stopSelf()
                     }
                 }
             }, "quickshare-listener").apply { isDaemon = true; start() }
         } catch (e: Exception) {
+            DiagnosticLog.event("SERVICE", "Could not start LAN receiver", e)
             TransferStateStore.update { it.copy(message = e.message ?: "Không bật được chia sẻ") }
             stopSelf()
         }
+    }
+    private fun prepareIncoming(socket: Socket) {
+        var handedOff = false
+        var reserved: Operation? = null
+        try {
+            if (destroyed) return
+            val request = WireConnection.readIncomingRequest(socket)
+            if (request == null) {
+                trace("TCP PROBE closed without request")
+                return
+            }
+            trace("TCP REQUEST remote=${socket.remoteSocketAddress}")
+            val op = reserve()
+            if (op == null) {
+                trace("TCP REJECT receiver busy")
+                return
+            }
+            reserved = op
+            op.socket = socket
+            // Keep shutdown and handoff ordered so no accepted socket escapes cleanup.
+            if (destroyed || op.cancelled) {
+                op.cancel()
+                synchronized(guard) { if (operation === op) operation = null }
+                return
+            }
+            runTransfer(op, sending = false) { observer ->
+                val sink = DownloadsSink(this)
+                val session = SharingSession(socket, observer, request)
+                op.session = session
+                if (op.cancelled) { session.close(); throw TransferCancelled() }
+                session.receive(sink)
+                TransferStateStore.update { it.copy(saved = sink.saved) }
+            }
+            handedOff = true
+        } catch (e: Exception) {
+            if (!destroyed) trace("TCP PRECHECK ${e.javaClass.simpleName}: ${e.message}")
+        } finally {
+            pendingSockets.remove(socket)
+            if (!handedOff) {
+                runCatching { socket.close() }
+                reserved?.let { op ->
+                    op.cancel()
+                    synchronized(guard) {
+                        if (operation === op) {
+                            operation = null
+                            TransferStateStore.update { it.copy(busy = false) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun prepareBle(wire: WireConnection) {
+        if (destroyed) { wire.close(); return }
+        pendingBle.add(wire)
+        try {
+            incoming.execute {
+                var handedOff = false
+                var reserved: Operation? = null
+                try {
+                    if (destroyed) return@execute
+                    wire.setReadTimeout(5_000)
+                    val request = wire.read()
+                    WireConnection.validateIncomingRequest(request)
+                    trace("BLE RX CONNECTION_REQUEST")
+                    val op = reserve() ?: throw IOException("Receiver busy")
+                    reserved = op
+                    op.transport = wire
+                    if (destroyed || op.cancelled) throw TransferCancelled()
+                    wire.setReadTimeout(45_000)
+                    runTransfer(op, sending = false) { observer ->
+                        val sink = DownloadsSink(this)
+                        val direct = WifiDirectClient(this, {
+                            if (op.cancelled || destroyed) throw TransferCancelled()
+                        }) { event ->
+                            if (event.startsWith("BWU P2P HOST requested")) op.upgrading = true
+                            trace(event)
+                        }
+                        val upgrade = direct.takeIf { it.available }
+                        if (upgrade == null) direct.close()
+                        val session = SharingSession(wire, observer, request, SharingSession.Medium.BLE, upgrade)
+                        op.session = session
+                        if (op.cancelled) { session.close(); throw TransferCancelled() }
+                        session.receive(sink)
+                        TransferStateStore.update { it.copy(saved = sink.saved) }
+                    }
+                    handedOff = true
+                } catch (e: Exception) {
+                    if (!destroyed) trace("BLE RX PRECHECK ${e.javaClass.simpleName}: ${e.message}")
+                } finally {
+                    pendingBle.remove(wire)
+                    if (!handedOff) {
+                        wire.close()
+                        reserved?.let { op ->
+                            op.cancel()
+                            synchronized(guard) { if (operation === op) operation = null }
+                        }
+                    }
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+            pendingBle.remove(wire)
+            wire.close()
+        }
+    }
+
+    private fun trace(event: String) {
+        DiagnosticLog.event("SERVICE", event)
+        val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
+        TransferStateStore.update { it.copy(discoveryDetails =
+            (it.discoveryDetails.lines().filter(String::isNotBlank).takeLast(59) + "$time $event").joinToString("\n")) }
     }
     private fun requireWifi(): android.net.Network {
         val manager = getSystemService(ConnectivityManager::class.java)
@@ -180,28 +318,94 @@ class TransferService : Service() {
         val files = state.selected.toList()
         if (files.isEmpty()) return
         val op = reserve() ?: return
+        // A fresh sender pulse per operation lets stock receivers react after the previous session.
+        ble?.close()
+        ble = BleWakeSignal(this).also { signal -> signal.start { hint -> trace("BLE SEND $hint") } }
         runTransfer(op, sending = true) { observer ->
-            observer.stage("Đang cập nhật địa chỉ thiết bị nhận…")
-            val currentPeer = discovery?.refresh(peer.id) ?: error("Hãy bật lại chia sẻ")
-            if (op.cancelled) throw TransferCancelled()
-            val network = currentPeer.network ?: requireWifi()
-            val socket = network.socketFactory.createSocket()
-            op.socket = socket
-            if (op.cancelled) { socket.close(); throw TransferCancelled() }
-            observer.stage("Đang kết nối tới thiết bị nhận…")
-            try {
-                socket.connect(InetSocketAddress(currentPeer.host, currentPeer.port), 10_000)
-            } catch (e: java.net.ConnectException) {
-                throw java.io.IOException("Thiết bị nhận từ chối kết nối. Hãy mở Quick Share trên máy nhận, bật hiển thị với mọi người rồi thử lại.", e)
+            var currentPeer = peer
+            var usingBluetooth = false
+            fun openBluetoothSession(lanFailure: IOException): SharingSession {
+                if (op.cancelled || destroyed) throw TransferCancelled()
+                val mac = currentPeer.bluetoothMac ?: bluetoothFallback?.mac(peer.id)
+                if (mac == null) {
+                    trace("BT FALLBACK SKIPPED: no usable Classic MAC from TXT b / BLE")
+                    throw lanFailure
+                }
+                observer.stage("Đang thử thiết lập phiên qua Bluetooth…")
+                try {
+                    val bluetooth = bluetoothFallback ?: throw IOException("Bluetooth chưa sẵn sàng")
+                    val connected = bluetooth.connect(mac,
+                        checkActive = { if (op.cancelled || destroyed) throw TransferCancelled() },
+                        onSocket = { op.transport = it })
+                    op.transport = connected
+                    val wire = WireConnection.bluetooth(connected.inputStream, connected.outputStream, { connected.close() })
+                    usingBluetooth = true
+                    val direct = WifiDirectClient(this, {
+                        if (op.cancelled || destroyed) throw TransferCancelled()
+                    }) { event ->
+                        if (event.startsWith("BWU P2P JOIN requested")) op.upgrading = true
+                        trace(event)
+                    }
+                    val upgrade = direct.takeIf { it.available }
+                    if (upgrade == null) direct.close()
+                    trace("TRANSPORT BLUETOOTH RFCOMM wifiDirectAvailable=${upgrade != null}")
+                    return SharingSession(wire, observer, medium = SharingSession.Medium.BLUETOOTH,
+                        wifiDirect = upgrade)
+                } catch (e: IOException) {
+                    if (op.cancelled || destroyed) throw TransferCancelled()
+                    throw IOException("Không thiết lập được phiên qua LAN và Bluetooth. Hãy chia sẻ file log để kiểm tra.", e)
+                        .also { it.addSuppressed(lanFailure) }
+                }
             }
-            val session = SharingSession(socket, observer)
+            val session = try {
+                val socket = PeerConnector().connect(
+                resolve = {
+                    currentPeer = discovery?.refresh(peer.id) {
+                        if (op.cancelled || destroyed) throw TransferCancelled()
+                    } ?: error("Hãy bật lại chia sẻ")
+                    val network = currentPeer.network ?: wifiNetwork ?: requireWifi()
+                    val connectivity = getSystemService(ConnectivityManager::class.java)
+                    val alternatives = mutableListOf(PeerConnector.Route("wifi-explicit-source") { remote ->
+                        val local = connectivity.getLinkProperties(network)?.linkAddresses
+                            ?.map { it.address }?.firstOrNull { it.javaClass == remote.javaClass }
+                            ?: throw IOException("Wi-Fi không có địa chỉ cùng loại với thiết bị nhận")
+                        val candidate = Socket()
+                        try {
+                            network.bindSocket(candidate)
+                            candidate.bind(InetSocketAddress(local, 0))
+                            candidate
+                        } catch (e: Exception) { candidate.close(); throw e }
+                    })
+                    // Do not route around a VPN or switch to cellular for this experiment.
+                    if (connectivity.activeNetwork == network) alternatives.add(
+                        PeerConnector.Route("default-wifi") { Socket() })
+                    PeerConnector.Endpoint(currentPeer.addresses, currentPeer.port, alternatives) {
+                        network.socketFactory.createSocket()
+                    }
+                },
+                checkActive = { if (op.cancelled || destroyed) throw TransferCancelled() },
+                onSocket = { op.socket = it }, report = observer::stage, diagnostic = ::trace)
+                SharingSession(socket, observer)
+            } catch (lanFailure: IOException) {
+                openBluetoothSession(lanFailure)
+            }
             op.session = session
             if (op.cancelled) { session.close(); throw TransferCancelled() }
-            session.send(deviceName(this), currentPeer.name, files.map { selected ->
+            val outgoing = files.map { selected ->
                 OutgoingFile(selected.file) {
                     contentResolver.openInputStream(selected.uri) ?: error("Không mở được ${selected.file.name}")
                 }
-            })
+            }
+            try { session.send(deviceName(this), currentPeer.name, outgoing) }
+            catch (e: BootstrapFailure) {
+                if (usingBluetooth || op.cancelled || destroyed) throw e
+                trace("LAN BOOTSTRAP FAILED; trying Bluetooth before metadata/file transfer")
+                session.close()
+                val fallback = openBluetoothSession(e)
+                op.session = fallback
+                if (op.cancelled) { fallback.close(); throw TransferCancelled() }
+                fallback.send(deviceName(this), currentPeer.name, outgoing)
+            }
         }
     }
     private fun runTransfer(op: Operation, sending: Boolean, action: (TransferObserver) -> Unit) {
@@ -215,10 +419,12 @@ class TransferService : Service() {
                 wake.acquire(TimeUnit.HOURS.toMillis(2))
                 if (op.cancelled) throw TransferCancelled()
                 action(object : TransferObserver {
+                    override fun diagnostic(message: String) = trace("PROTOCOL $message")
                     private var sampleTime = android.os.SystemClock.elapsedRealtime()
                     private var sampleBytes = 0L
                     private var speed = 0L
                     override fun stage(message: String) {
+                        trace("STAGE $message")
                         TransferStateStore.update { it.copy(message = message) }
                         notifyStatus(message)
                     }
@@ -261,21 +467,30 @@ class TransferService : Service() {
                 TransferStateStore.update { it.copy(message = previous.message, saved = previous.saved,
                     bytes = previous.bytes, total = previous.total, sending = previous.sending) }
             } catch (e: Exception) {
+                trace("TRANSFER FAILED ${e.javaClass.simpleName}: ${e.message}")
+                DiagnosticLog.event("TRANSFER", "Failed at ${TransferStateStore.state.value.message}", e)
                 TransferStateStore.update { it.copy(
                     errorDetails = "Bước: ${it.message}\n" + e.stackTraceToString().take(8000),
                     message = if (op.cancelled || e is InterruptedException) "Đã hủy truyền tệp"
+                        else if (e is TransferUnconfirmed) e.message.orEmpty()
+                        else if (sending && op.session == null) e.message ?: "Không kết nối được thiết bị nhận"
                         else "Không thể hoàn tất truyền tệp. Thử lại hoặc bật Debug trong Cài đặt để xem chi tiết."
                 ) }
             } finally {
                 op.cancel()
+                if (!destroyed) bluetoothFallback?.start()
                 if (wake.isHeld) wake.release()
                 synchronized(guard) { if (operation === op) operation = null }
                 TransferStateStore.update { it.copy(busy = false, offer = null, senderPin = null, bytesPerSecond = 0) }
                 if (!destroyed) notifyStatus(TransferStateStore.state.value.message)
+                if (op.upgrading && !destroyed && wifiNetwork?.let {
+                    getSystemService(ConnectivityManager::class.java).getNetworkCapabilities(it)
+                } == null) stopSelf()
             }
         }
     }
     private fun answer(accepted: Boolean) {
+        DiagnosticLog.event("CONSENT", "accepted=$accepted")
         consent?.let { it.accepted = accepted; it.latch.countDown() }
     }
     private fun cancelTransfer() {
@@ -304,11 +519,20 @@ class TransferService : Service() {
         if (!destroyed) getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(message))
     }
     override fun onDestroy() {
+        DiagnosticLog.event("SERVICE", "Destroyed")
         destroyed = true
         cancelTransfer()
         runCatching { server?.close() }
+        incoming.shutdownNow()
+        synchronized(pendingSockets) {
+            pendingSockets.forEach { runCatching { it.close() } }
+            pendingSockets.clear()
+        }
+        synchronized(pendingBle) { pendingBle.forEach { it.close() }; pendingBle.clear() }
         discovery?.close()
         ble?.close()
+        bluetoothFallback?.close()
+        bleReceiver?.close()
         multicast?.let { if (it.isHeld) it.release() }
         worker.shutdownNow()
         networkCallback?.let { callback ->

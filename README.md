@@ -16,7 +16,26 @@ Triển khai Kotlin riêng; Bada chỉ được tham khảo về kiến trúc v�
 - Android 10+: lưu vào `Download/QuickShare`, chỉ công khai sau khi nhận đủ phiên.
 - Android 9: lưu vào Downloads riêng của ứng dụng để tránh xin quyền truy cập bộ nhớ rộng.
 
-Không có Wi-Fi Direct/hotspot bootstrap, truyền ngoài LAN, liên kết/QR, tài khoản/contacts-only,
+Từ 0.14, app thử thêm socket buộc địa chỉ Wi-Fi và socket mặc định (chỉ khi mạng mặc định
+cũng là Wi-Fi đã chọn), rồi thử Bluetooth Classic RFCOMM nếu thiết bị nhận công bố địa chỉ
+Classic trong TXT `b` hoặc BLE regular advertisement. Đường Bluetooth là thử nghiệm, cần
+quyền Thiết bị ở gần; chưa xác nhận trên tablet thật và có thể chậm hơn LAN đáng kể.
+Không dùng địa chỉ BLE riêng tư làm địa chỉ Classic, không dò theo tên thiết bị.
+
+Từ 0.20, phiên gửi khởi tạo qua RFCOMM có thể yêu cầu thiết bị nhận cung cấp
+đường Wi-Fi Direct, dùng Android P2P credential connect (API 29+) để nâng tốc độ
+trước khi gửi tệp. Chưa xác minh trên phần cứng; nếu chưa chuyển được thì giữ
+Bluetooth. Từ 0.21 có thêm bộ nhận BLE FEF3/GATT/Weave và thử tạo group Wi-Fi
+Direct để stock sender chuyển dữ liệu sang Wi-Fi. BLE receiver cần chip hỗ trợ
+extended advertising. Đây là đường thử nghiệm, chưa xác minh với Xiaomi Pad 7 Pro.
+Chưa hỗ trợ nâng đường trước UKEY2 trên các biến thể giao thức yêu cầu bước đó. Xem
+[nghiên cứu và giới hạn liên thông](docs/QUICK_SHARE_INTEROP_RESEARCH.md).
+
+Từ 0.23, nếu offer đã xác thực của stock receiver cho phép bỏ lớp mã hóa Nearby
+trên Wi-Fi Direct, sender thương lượng rõ chế độ này trên nhóm WPA2 có mật khẩu.
+Không tự đổi chế độ khi gặp lỗi giải mã; kênh bootstrap luôn qua UKEY2.
+
+Không có Wi-Fi Direct/hotspot bootstrap để tìm thiết bị hoàn toàn ngoài LAN, liên kết/QR, tài khoản/contacts-only,
 truyền văn bản, chia sẻ thư mục hoặc tiếp tục phiên đã ngắt trong bản này.
 Tệp đã nhận xong phiên vẫn được giữ nếu phía gửi mất kết nối sau xác nhận cuối.
 Nếu tiến trình chết giữa phiên, các hàng MediaStore còn pending được dọn vào lần bật chia sẻ tiếp theo.
