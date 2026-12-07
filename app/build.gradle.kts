@@ -14,8 +14,8 @@ android {
         applicationId = "me.meocoder.quickshare"
         minSdk = 28
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.6"
+        versionCode = 10
+        versionName = "0.10"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

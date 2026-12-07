@@ -207,7 +207,7 @@ class TransferService : Service() {
     private fun runTransfer(op: Operation, sending: Boolean, action: (TransferObserver) -> Unit) {
         val previous = TransferStateStore.state.value
         TransferStateStore.update { it.copy(busy = true, sending = sending, bytes = 0, total = 0, bytesPerSecond = 0,
-            offer = null, saved = emptyList(), message = "Đang kết nối…") }
+            offer = null, senderPin = null, errorDetails = null, saved = emptyList(), message = "Đang kết nối…") }
         worker.execute {
             val wake = getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "quickshare:transfer")
@@ -223,6 +223,10 @@ class TransferService : Service() {
                         notifyStatus(message)
                     }
                     override fun confirm(offer: Offer): Boolean {
+                        if (sending) {
+                            TransferStateStore.update { it.copy(senderPin = offer.pin, total = offer.totalBytes) }
+                            return !op.cancelled
+                        }
                         val pending = Consent()
                         consent = pending
                         TransferStateStore.update { it.copy(offer = offer, total = offer.totalBytes) }
@@ -257,13 +261,16 @@ class TransferService : Service() {
                 TransferStateStore.update { it.copy(message = previous.message, saved = previous.saved,
                     bytes = previous.bytes, total = previous.total, sending = previous.sending) }
             } catch (e: Exception) {
-                TransferStateStore.update { it.copy(message = if (op.cancelled || e is InterruptedException)
-                    "Đã hủy truyền tệp" else "Lỗi ở bước: ${it.message}. ${e.javaClass.simpleName}: ${e.message ?: "Kết nối bị đóng"}") }
+                TransferStateStore.update { it.copy(
+                    errorDetails = "Bước: ${it.message}\n" + e.stackTraceToString().take(8000),
+                    message = if (op.cancelled || e is InterruptedException) "Đã hủy truyền tệp"
+                        else "Không thể hoàn tất truyền tệp. Thử lại hoặc bật Debug trong Cài đặt để xem chi tiết."
+                ) }
             } finally {
                 op.cancel()
                 if (wake.isHeld) wake.release()
                 synchronized(guard) { if (operation === op) operation = null }
-                TransferStateStore.update { it.copy(busy = false, offer = null, bytesPerSecond = 0) }
+                TransferStateStore.update { it.copy(busy = false, offer = null, senderPin = null, bytesPerSecond = 0) }
                 if (!destroyed) notifyStatus(TransferStateStore.state.value.message)
             }
         }

@@ -32,6 +32,14 @@ class LanDiscovery(context: Context) : Closeable {
     private val peers = mutableMapOf<String, Peer>()
     private var resolving = false
 
+    private fun trace(event: String) {
+        val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
+        TransferStateStore.update {
+            it.copy(discoveryDetails = (it.discoveryDetails.lineSequence().filter(String::isNotBlank).takeLastLines(39) + "$time $event").joinToString("\n"))
+        }
+    }
+    private fun Sequence<String>.takeLastLines(count: Int): List<String> = toList().takeLast(count)
+
     fun advertise(port: Int, id: String, name: String, ready: () -> Unit, failed: (String) -> Unit) {
         main.post {
             if (closed) return@post
@@ -46,13 +54,13 @@ class LanDiscovery(context: Context) : Closeable {
                 override fun onServiceRegistered(info: NsdServiceInfo) {
                     main.post {
                         if (closed) runCatching { manager.unregisterService(this) }
-                        else { ownName = info.serviceName; ready() }
+                        else { ownName = info.serviceName; trace("REGISTERED port=${info.port}"); ready() }
                     }
                 }
                 override fun onRegistrationFailed(info: NsdServiceInfo, code: Int) {
                     main.post { if (!closed) failed("Không thể hiển thị thiết bị (NSD $code)") }
                 }
-                override fun onServiceUnregistered(info: NsdServiceInfo) {}
+                override fun onServiceUnregistered(info: NsdServiceInfo) { main.post { trace("UNREGISTERED") } }
                 override fun onUnregistrationFailed(info: NsdServiceInfo, code: Int) {}
             }
             registration = listener
@@ -70,8 +78,9 @@ class LanDiscovery(context: Context) : Closeable {
                         discoveryMessage = "Đang tìm thiết bị trong cùng Wi-Fi…") }
                 }
                 override fun onServiceFound(info: NsdServiceInfo) = post {
+                    trace("FOUND ${info.serviceName} type=${info.serviceType}")
                     if (info.serviceName != ownName &&
-                        info.serviceType.trimEnd('.') == DiscoveryRecord.SERVICE_TYPE.trimEnd('.')) {
+                        info.serviceType.trimEnd('.').equals(DiscoveryRecord.SERVICE_TYPE.trimEnd('.'), ignoreCase = true)) {
                         if (found.size < 256 || info.serviceName in found) {
                             found.add(info.serviceName)
                             services[info.serviceName] = info
@@ -82,12 +91,17 @@ class LanDiscovery(context: Context) : Closeable {
                     }
                 }
                 override fun onServiceLost(info: NsdServiceInfo) = post {
+                    trace("LOST ${info.serviceName}")
                     found.remove(info.serviceName)
                     services.remove(info.serviceName)
                     peers.remove(info.serviceName)
                     publish()
                 }
-                override fun onDiscoveryStopped(type: String) {}
+                override fun onDiscoveryStopped(type: String) = post {
+                    discovery = null
+                    trace("SCAN STOPPED")
+                    TransferStateStore.update { it.copy(discovering = false) }
+                }
                 override fun onStartDiscoveryFailed(type: String, code: Int) = post {
                     discovery = null
                     TransferStateStore.update { it.copy(discovering = false,
@@ -137,6 +151,7 @@ class LanDiscovery(context: Context) : Closeable {
             manager.resolveService(info, object : NsdManager.ResolveListener {
                 override fun onResolveFailed(service: NsdServiceInfo, code: Int) {
                     main.post {
+                        trace("RESOLVE FAILED code=$code ${info.serviceName}")
                         task.result?.completeExceptionally(java.io.IOException("NSD resolve failed: $code"))
                         resolving = false
                         if (!closed) resolveNext()
@@ -151,6 +166,7 @@ class LanDiscovery(context: Context) : Closeable {
                                 val name = service.attributes["n"]?.let(DiscoveryRecord::fromTxt) ?: "Quick Share"
                                 peers[service.serviceName] = Peer(service.serviceName, name, host, service.port,
                                     if (Build.VERSION.SDK_INT >= 33) service.network else null)
+                                trace("RESOLVED ${service.serviceName} port=${service.port}")
                                 publish()
                                 task.result?.complete(peers.getValue(service.serviceName))
                             }
@@ -167,6 +183,7 @@ class LanDiscovery(context: Context) : Closeable {
     override fun close() {
         main.post {
             closed = true
+            trace("DISCOVERY CLOSED")
             discovery?.let { runCatching { manager.stopServiceDiscovery(it) } }
             registration?.let { runCatching { manager.unregisterService(it) } }
             discovery = null

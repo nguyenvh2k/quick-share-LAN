@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 val name by viewModel.name.collectAsStateWithLifecycle()
                 var editingName by remember { mutableStateOf(false) }
+                var settingsOpen by remember { mutableStateOf(false) }
                 Surface(color = MaterialTheme.colorScheme.background) {
                     QuickShareScreen(state, name,
                         onToggle = {
@@ -57,11 +59,26 @@ class MainActivity : ComponentActivity() {
                             runCatching { startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)) }
                                 .onFailure { viewModel.report("Mở ứng dụng Tệp → Download/QuickShare để xem tệp") }
                         },
-                        onSettings = {
-                            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.parse("package:$packageName")))
-                        })
+                        onSettings = { settingsOpen = true })
                 }
+                if (settingsOpen) AlertDialog(
+                    onDismissRequest = { settingsOpen = false },
+                    title = { Text("Cài đặt") },
+                    text = {
+                        Column {
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text("Debug · Chi tiết lỗi", Modifier.weight(1f))
+                                Switch(checked = state.debugEnabled, onCheckedChange = viewModel::setDebug)
+                            }
+                            Text("Hiện bước giao thức và chi tiết ngoại lệ để chẩn đoán lỗi.",
+                                style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = {
+                                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                            }) { Text("Quyền ứng dụng & pin") }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { settingsOpen = false }) { Text("Đóng") } }
+                )
                 state.offer?.let { offer ->
                     AlertDialog(onDismissRequest = {}, title = {
                         Text(if (state.sending) "Xác nhận thiết bị nhận" else "Có tệp gửi đến")

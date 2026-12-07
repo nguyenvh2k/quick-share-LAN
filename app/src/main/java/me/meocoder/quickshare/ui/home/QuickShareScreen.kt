@@ -64,6 +64,19 @@ fun QuickShareScreen(state: TransferUi, name: String, onToggle: () -> Unit,
                 shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(state.message, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    if (state.busy && state.sending && state.senderPin != null)
+                        Text("Mã đối chiếu: ${state.senderPin} · Chờ máy nhận đồng ý",
+                            style = MaterialTheme.typography.bodyMedium)
+                    if (state.debugEnabled && state.discoveryDetails.isNotBlank()) {
+                        androidx.compose.foundation.text.selection.SelectionContainer {
+                            Text(state.discoveryDetails, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    if (state.debugEnabled && state.errorDetails != null) {
+                        androidx.compose.foundation.text.selection.SelectionContainer {
+                            Text(state.errorDetails, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     if (state.busy) {
                         if (state.total > 0) {
                             LinearProgressIndicator(progress = {

@@ -39,9 +39,7 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
                 observer.stage("Đang xác thực phiên chia sẻ…")
                 pair(secure)
                 observer.stage("Đang nhận danh sách tệp…")
-                val intro = nextShare(secure)
-                if (intro.v1.type != P.V1Frame.FrameType.INTRODUCTION || !intro.v1.hasIntroduction())
-                    throw ProtocolException("Expected introduction")
+                val intro = awaitIntroduction { nextShare(secure) }
                 val metadata = intro.v1.introduction
                 if (metadata.textMetadataCount > 0 || metadata.wifiCredentialsMetadataCount > 0 ||
                     metadata.appMetadataCount > 0 || metadata.streamMetadataCount > 0) {
@@ -75,8 +73,11 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
                         !packet.hasPayloadHeader() || !packet.hasPayloadChunk())
                         throw ProtocolException("Invalid payload packet")
                     val header = packet.payloadHeader
-                    if (header.type == O.PayloadTransferFrame.PayloadHeader.PayloadType.BYTES)
-                        throw TransferRejected("Peer cancelled or sent an unexpected control message")
+                    if (header.type == O.PayloadTransferFrame.PayloadHeader.PayloadType.BYTES) {
+                        val control = nextShare(secure, v1)
+                        handleReceiveControl(control)
+                        continue
+                    }
                     val file = expected[header.id] ?: throw ProtocolException("Unannounced file")
                     if (header.type != O.PayloadTransferFrame.PayloadHeader.PayloadType.FILE ||
                         header.totalSize != file.size || file.id in finished)
@@ -230,13 +231,15 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
         secure.chunk(payload, O.PayloadTransferFrame.PayloadHeader.PayloadType.BYTES, 0, bytes, false)
         secure.chunk(payload, O.PayloadTransferFrame.PayloadHeader.PayloadType.BYTES, payload.size, byteArrayOf(), true)
     }
-    private fun nextShare(secure: SecurePipe): P.Frame {
+    private fun nextShare(secure: SecurePipe, first: O.V1Frame? = null): P.Frame {
+        var pending = first
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(120)
         var header: O.PayloadTransferFrame.PayloadHeader? = null
         val bytes = ByteArrayOutputStream()
         while (true) {
             checkActive()
-            val v1 = secure.next(deadline)
+            val v1 = pending ?: secure.next(deadline)
+            pending = null
             if (v1.type != O.V1Frame.FrameType.PAYLOAD_TRANSFER) continue
             val packet = v1.payloadTransfer
             val h = packet.payloadHeader
@@ -271,6 +274,39 @@ class SharingSession(socket: Socket, private val observer: TransferObserver) : C
         runCatching { wire.close() }
     }
     companion object {
+        /** Samsung can acknowledge consent with RESPONSE before sending file chunks. */
+        internal fun handleReceiveControl(frame: P.Frame) {
+            when (frame.v1.type) {
+                P.V1Frame.FrameType.CERTIFICATE_INFO,
+                P.V1Frame.FrameType.PROGRESS_UPDATE -> Unit
+                P.V1Frame.FrameType.RESPONSE -> {
+                    if (!frame.v1.hasConnectionResponse() ||
+                        !frame.v1.connectionResponse.hasStatus())
+                        throw ProtocolException("Sharing RESPONSE missing status")
+                    val status = frame.v1.connectionResponse.status
+                    if (status != P.ConnectionResponseFrame.Status.ACCEPT)
+                        throw TransferRejected("Sender sharing RESPONSE: $status")
+                }
+                P.V1Frame.FrameType.CANCEL -> throw TransferRejected("Peer cancelled transfer")
+                else -> throw ProtocolException("Unexpected sharing control during file receive: ${frame.v1.type}")
+            }
+        }
+
+        internal fun awaitIntroduction(next: () -> P.Frame): P.Frame {
+            repeat(16) {
+                val frame = next()
+                when (frame.v1.type) {
+                    P.V1Frame.FrameType.INTRODUCTION -> {
+                        if (!frame.v1.hasIntroduction()) throw ProtocolException("Introduction body missing")
+                        return frame
+                    }
+                    P.V1Frame.FrameType.CERTIFICATE_INFO -> Unit
+                    P.V1Frame.FrameType.CANCEL -> throw TransferRejected("Peer cancelled transfer before introduction")
+                    else -> throw ProtocolException("Expected INTRODUCTION, received ${frame.v1.type} (type=${frame.v1.type.number})")
+                }
+            }
+            throw ProtocolException("Too many optional frames before INTRODUCTION")
+        }
         fun safeName(raw: String): String = raw.replace('\\', '/').substringAfterLast('/')
             .filterNot { it.isISOControl() || it in ":*?\"<>|" }.trim().take(120)
             .takeUnless { it.isEmpty() || it == "." || it == ".." } ?: "received-file"

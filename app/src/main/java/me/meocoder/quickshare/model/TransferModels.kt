@@ -20,6 +20,10 @@ data class TransferUi(
     val bytes: Long = 0,
     val total: Long = 0,
     val bytesPerSecond: Long = 0,
+    val senderPin: String? = null,
+    val debugEnabled: Boolean = false,
+    val discoveryDetails: String = "",
+    val errorDetails: String? = null,
     val offer: Offer? = null,
     val saved: List<Uri> = emptyList()
 )

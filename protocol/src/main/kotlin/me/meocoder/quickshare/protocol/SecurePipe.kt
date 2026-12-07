@@ -49,7 +49,7 @@ internal class SecurePipe(private val wire: WireConnection, keys: SessionKeys) :
                             if (payload.controlMessage.event == O.PayloadTransferFrame.ControlMessage.EventType.PAYLOAD_RECEIVED_ACK) {
                                 if (acknowledgements.size >= 128) throw ProtocolException("Too many acknowledgements")
                                 acknowledgements.add(payload.payloadHeader.id)
-                            } else throw TransferRejected("Peer cancelled a payload")
+                            } else throw TransferRejected("Peer payload event: ${payload.controlMessage.event}, id=${payload.payloadHeader.id}, offset=${payload.controlMessage.offset}")
                         } else if (!incoming.offer(v1, 45, TimeUnit.SECONDS)) {
                             throw ProtocolException("Receive queue stalled")
                         }
