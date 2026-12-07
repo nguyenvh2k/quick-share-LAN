@@ -13,6 +13,8 @@ import android.os.Looper
 import me.meocoder.quickshare.protocol.DiscoveryRecord
 import java.io.Closeable
 import java.util.ArrayDeque
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 
 /** Serialize legacy NSD resolutions; late callbacks cannot repopulate a stopped scan. */
 @Suppress("DEPRECATION")
@@ -23,7 +25,9 @@ class LanDiscovery(context: Context) : Closeable {
     private var registration: NsdManager.RegistrationListener? = null
     private var discovery: NsdManager.DiscoveryListener? = null
     private var ownName = ""
-    private val queue = ArrayDeque<NsdServiceInfo>()
+    private data class Resolution(val info: NsdServiceInfo, val result: CompletableFuture<Peer>? = null)
+    private val queue = ArrayDeque<Resolution>()
+    private val services = mutableMapOf<String, NsdServiceInfo>()
     private val found = mutableSetOf<String>()
     private val peers = mutableMapOf<String, Peer>()
     private var resolving = false
@@ -68,14 +72,18 @@ class LanDiscovery(context: Context) : Closeable {
                 override fun onServiceFound(info: NsdServiceInfo) = post {
                     if (info.serviceName != ownName &&
                         info.serviceType.trimEnd('.') == DiscoveryRecord.SERVICE_TYPE.trimEnd('.')) {
-                        if (found.size < 256 && found.add(info.serviceName)) {
-                            queue.add(info)
+                        if (found.size < 256 || info.serviceName in found) {
+                            found.add(info.serviceName)
+                            services[info.serviceName] = info
+                            if (queue.none { it.info.serviceName == info.serviceName && it.result == null })
+                                queue.add(Resolution(info))
                             resolveNext()
                         }
                     }
                 }
                 override fun onServiceLost(info: NsdServiceInfo) = post {
                     found.remove(info.serviceName)
+                    services.remove(info.serviceName)
                     peers.remove(info.serviceName)
                     publish()
                 }
@@ -96,15 +104,43 @@ class LanDiscovery(context: Context) : Closeable {
             }
         }
     }
+    /** Worker-thread only. Resolve the service again rather than reusing a cached TCP port. */
+    fun refresh(id: String): Peer {
+        check(Looper.myLooper() != Looper.getMainLooper())
+        val result = CompletableFuture<Peer>()
+        main.post {
+            val info = services[id]
+            if (closed || info == null) result.completeExceptionally(java.io.IOException("Thiết bị không còn hiển thị"))
+            else {
+                queue.addFirst(Resolution(info, result))
+                resolveNext()
+            }
+        }
+        return try { result.get(12, TimeUnit.SECONDS) }
+        catch (e: Exception) {
+            result.cancel(false)
+            throw java.io.IOException("Không cập nhật được thiết bị. Mở Quick Share ở máy nhận và thử lại.", e)
+        }
+    }
+
     private fun resolveNext() {
         if (closed || resolving || queue.isEmpty()) return
-        val info = queue.removeFirst()
-        if (info.serviceName !in found || info.serviceName == ownName) { resolveNext(); return }
+        val task = queue.removeFirst()
+        val info = task.info
+        if (task.result?.isCancelled == true || info.serviceName !in found || info.serviceName == ownName) {
+            task.result?.completeExceptionally(java.io.IOException("Device disappeared"))
+            resolveNext()
+            return
+        }
         resolving = true
         try {
             manager.resolveService(info, object : NsdManager.ResolveListener {
                 override fun onResolveFailed(service: NsdServiceInfo, code: Int) {
-                    main.post { resolving = false; if (!closed) resolveNext() }
+                    main.post {
+                        task.result?.completeExceptionally(java.io.IOException("NSD resolve failed: $code"))
+                        resolving = false
+                        if (!closed) resolveNext()
+                    }
                 }
                 override fun onServiceResolved(service: NsdServiceInfo) {
                     main.post {
@@ -116,13 +152,16 @@ class LanDiscovery(context: Context) : Closeable {
                                 peers[service.serviceName] = Peer(service.serviceName, name, host, service.port,
                                     if (Build.VERSION.SDK_INT >= 33) service.network else null)
                                 publish()
+                                task.result?.complete(peers.getValue(service.serviceName))
                             }
                         }
+                        if (task.result?.isDone == false)
+                            task.result.completeExceptionally(java.io.IOException("Device unavailable"))
                         if (!closed) resolveNext()
                     }
                 }
             })
-        } catch (_: Exception) { resolving = false; resolveNext() }
+        } catch (e: Exception) { task.result?.completeExceptionally(e); resolving = false; resolveNext() }
     }
     private fun publish() = TransferStateStore.update { it.copy(peers = peers.values.sortedBy(Peer::name)) }
     override fun close() {
@@ -132,7 +171,9 @@ class LanDiscovery(context: Context) : Closeable {
             registration?.let { runCatching { manager.unregisterService(it) } }
             discovery = null
             registration = null
+            queue.forEach { it.result?.completeExceptionally(java.io.IOException("Discovery stopped")) }
             queue.clear()
+            services.clear()
             found.clear()
             peers.clear()
             TransferStateStore.update { it.copy(discovering = false, peers = emptyList(), discoveryMessage = "") }

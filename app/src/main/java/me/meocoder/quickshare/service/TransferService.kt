@@ -181,15 +181,23 @@ class TransferService : Service() {
         if (files.isEmpty()) return
         val op = reserve() ?: return
         runTransfer(op, sending = true) { observer ->
-            val network = peer.network ?: requireWifi()
+            observer.stage("Đang cập nhật địa chỉ thiết bị nhận…")
+            val currentPeer = discovery?.refresh(peer.id) ?: error("Hãy bật lại chia sẻ")
+            if (op.cancelled) throw TransferCancelled()
+            val network = currentPeer.network ?: requireWifi()
             val socket = network.socketFactory.createSocket()
             op.socket = socket
             if (op.cancelled) { socket.close(); throw TransferCancelled() }
-            socket.connect(InetSocketAddress(peer.host, peer.port), 10_000)
+            observer.stage("Đang kết nối tới thiết bị nhận…")
+            try {
+                socket.connect(InetSocketAddress(currentPeer.host, currentPeer.port), 10_000)
+            } catch (e: java.net.ConnectException) {
+                throw java.io.IOException("Thiết bị nhận từ chối kết nối. Hãy mở Quick Share trên máy nhận, bật hiển thị với mọi người rồi thử lại.", e)
+            }
             val session = SharingSession(socket, observer)
             op.session = session
             if (op.cancelled) { session.close(); throw TransferCancelled() }
-            session.send(deviceName(this), peer.name, files.map { selected ->
+            session.send(deviceName(this), currentPeer.name, files.map { selected ->
                 OutgoingFile(selected.file) {
                     contentResolver.openInputStream(selected.uri) ?: error("Không mở được ${selected.file.name}")
                 }
