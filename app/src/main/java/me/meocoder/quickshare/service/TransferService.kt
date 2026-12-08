@@ -66,6 +66,8 @@ class TransferService : Service() {
     private var lastNotification = 0L
     private var wifiNetwork: Network? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    /** Classic MACs of peers whose advertised LAN port dropped TCP; go straight to Bluetooth. */
+    private val lanBlocked = Collections.synchronizedSet(mutableSetOf<String>())
 
     private class Operation {
         @Volatile var cancelled = false
@@ -385,7 +387,12 @@ class TransferService : Service() {
                         .also { it.addSuppressed(lanFailure) }
                 }
             }
-            val session = try {
+            val knownMac = peer.bluetoothMac ?: bluetoothFallback?.mac(peer.id)
+            val session = if (knownMac != null && knownMac in lanBlocked) {
+                trace("LAN SKIPPED: peer port was unreachable earlier this session; using Bluetooth")
+                try { openBluetoothSession(IOException("LAN port unreachable earlier")) }
+                catch (e: IOException) { lanBlocked.remove(knownMac); throw e }
+            } else try {
                 val socket = PeerConnector().connect(
                 resolve = {
                     currentPeer = discovery?.refresh(peer.id) {
@@ -407,7 +414,9 @@ class TransferService : Service() {
                     // Do not route around a VPN or switch to cellular for this experiment.
                     if (connectivity.activeNetwork == network) alternatives.add(
                         PeerConnector.Route("default-wifi") { Socket() })
-                    PeerConnector.Endpoint(currentPeer.addresses, currentPeer.port, alternatives) {
+                    val hasBluetooth = currentPeer.bluetoothMac != null || bluetoothFallback?.mac(peer.id) != null
+                    PeerConnector.Endpoint(currentPeer.addresses, currentPeer.port, alternatives,
+                        quickFallback = hasBluetooth) {
                         network.socketFactory.createSocket()
                     }
                 },
@@ -415,6 +424,10 @@ class TransferService : Service() {
                 onSocket = { op.socket = it }, report = observer::stage, diagnostic = ::trace)
                 SharingSession(socket, observer)
             } catch (lanFailure: IOException) {
+                if (op.cancelled || destroyed) throw TransferCancelled()
+                (currentPeer.bluetoothMac ?: bluetoothFallback?.mac(peer.id))?.let { mac ->
+                    if (lanFailure.cause is java.net.SocketTimeoutException) lanBlocked.add(mac)
+                }
                 openBluetoothSession(lanFailure)
             }
             op.session = session

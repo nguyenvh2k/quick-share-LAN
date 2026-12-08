@@ -13,8 +13,9 @@ class PeerConnectorTest {
     private val address = InetAddress.getByName("192.0.2.1")
     private class Attempt(private val fail: Boolean) : Socket() {
         var destination: InetSocketAddress? = null
+        var timeout = 0
         override fun connect(endpoint: SocketAddress, timeout: Int) {
-            assertEquals(4_000, timeout)
+            this.timeout = timeout
             destination = endpoint as InetSocketAddress
             if (fail) throw SocketTimeoutException("unreachable")
         }
@@ -102,5 +103,31 @@ class PeerConnectorTest {
         assertTrue(normal.isClosed && explicit.isClosed)
         assertTrue(events.any { it.contains("LAN CONNECTED route=default") })
         default.close()
+    }
+
+    @Test fun normalAttemptsUseFullTimeout() {
+        val candidate = Attempt(false)
+        PeerConnector().connect(resolve = { PeerConnector.Endpoint(listOf(address), 5000) { candidate } },
+            checkActive = {}, onSocket = {}, report = {})
+        assertEquals(PeerConnector.TIMEOUT_MS, candidate.timeout)
+        candidate.close()
+    }
+
+    @Test fun bluetoothCapablePeerFailsFastAfterOneShortRound() {
+        val attempts = mutableListOf<Attempt>()
+        var resolutions = 0
+        val addresses = listOf(address, InetAddress.getByName("192.0.2.2"), InetAddress.getByName("192.0.2.3"))
+        assertThrows(IOException::class.java) {
+            PeerConnector().connect(resolve = {
+                resolutions++
+                PeerConnector.Endpoint(addresses, 5000, listOf(PeerConnector.Route("explicit") {
+                    Attempt(true).also(attempts::add) }), quickFallback = true) {
+                    Attempt(true).also(attempts::add)
+                }
+            }, checkActive = {}, onSocket = {}, report = {})
+        }
+        assertEquals(1, resolutions)
+        assertEquals(2, attempts.size)
+        assertTrue(attempts.all { it.timeout == PeerConnector.QUICK_TIMEOUT_MS && it.isClosed })
     }
 }
