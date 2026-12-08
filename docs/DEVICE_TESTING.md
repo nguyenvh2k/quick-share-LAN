@@ -12,9 +12,10 @@ number, peer model, peer Quick Share version, Wi-Fi/AP, and transfer direction.
 | Same app on another Android device | QuickShare LAN (Vivo) | Same Wi-Fi | Not tested |
 | QuickShare LAN (Vivo) | Samsung stock Quick Share | Wi-Fi + Bluetooth | **Working** (Bluetooth → Wi-Fi Direct) |
 | QuickShare LAN (Vivo) | Xiaomi Pad 7 Pro stock Quick Share | Wi-Fi + Bluetooth | Data transferred; final receipt under investigation |
-| Samsung / Xiaomi stock Quick Share | QuickShare LAN (Vivo) | Wi-Fi + Bluetooth | **Failing** — no connection reaches the app |
+| Samsung stock Quick Share | QuickShare LAN (Vivo) | Wi-Fi + Bluetooth | **Working** (transport path not yet confirmed from logs) |
+| Xiaomi Pad 7 Pro stock Quick Share | QuickShare LAN (Vivo) | Wi-Fi + Bluetooth | **Failing** — no connection reaches the app |
 | PC | QuickShare LAN (Vivo) | Same LAN | Working |
-| QuickShare LAN (Vivo) | PC | Same LAN | Data sent; final receipt not confirmed (0.17) |
+| QuickShare LAN (Vivo) | PC | Same LAN | Working |
 
 Success with this app or NearDrop on both ends is not evidence of compatibility with stock
 Google Quick Share or Quick Share for Windows. Contacts-only visibility is expected to be

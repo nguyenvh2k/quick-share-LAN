@@ -57,9 +57,10 @@ See [interoperability research](docs/QUICK_SHARE_INTEROP_RESEARCH.md) for detail
 |---|---|
 | Vivo → Samsung (stock Quick Share) | Working: LAN fails fast, then Bluetooth → Wi-Fi Direct |
 | Vivo → Xiaomi Pad 7 Pro (stock Quick Share) | Data transfer confirmed via Bluetooth → Wi-Fi Direct; end-of-session receipt under investigation |
-| Samsung / Xiaomi → Vivo | **Not working** — the stock sender never opens a connection to the app |
+| Samsung → Vivo (stock Quick Share) | Working (transport path not yet confirmed from logs) |
+| Xiaomi Pad 7 Pro → Vivo | **Not working** — the stock sender never opens a connection to the app |
 | PC → Vivo over LAN | Working |
-| Vivo → PC over LAN | Data sent; final receipt not confirmed (last tested on 0.17) |
+| Vivo → PC over LAN | Working |
 
 ## Not supported
 
