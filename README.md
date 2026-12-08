@@ -17,6 +17,7 @@ Google Play Services. Written in Kotlin; no GMS calls.
 | Vivo x200 Promini ↔ Samsung S22 (stock Quick Share) | Working |
 | Vivo x200 Promini ↔ PC (stock Quick Share) | Working |
 | Oppo Find X8 Ultra ↔ PC (stock Quick Share) | Working |
+| Oppo Find X8 Ultra ↔  Xiaomi Pad 7 Pro (stock Quick Share) | Working |
 | Vivo X200 Promini ↔ Redmi Note 10T (stock Quick Share) | Working |
 | Vivo X200 Promini → Xiaomi Pad 7 Pro (stock Quick Share) | Files transferred; final receipt under investigation |
 | Xiaomi Pad 7 Pro → Vivo X200 Promini | Not working |
