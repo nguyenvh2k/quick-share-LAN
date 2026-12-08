@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">QuickShare LAN</string>
+    <string name="tile_label">QuickShare</string>
 </resources>

@@ -1,9 +1,7 @@
 package me.meocoder.quickshare
 
-import android.Manifest
 import android.content.Intent
 import android.content.ClipData
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -20,7 +18,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -50,7 +47,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) handleShare(intent)
+        if (savedInstanceState == null) {
+            handleShare(intent)
+            handleTileStart(intent)
+        }
         setContent {
             MyApplicationTheme {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -106,6 +106,11 @@ class MainActivity : ComponentActivity() {
                             TextButton(onClick = {
                                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                             }) { Text("Quyền ứng dụng & pin") }
+                            if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = { requestQuickSettingsTile() }) {
+                                Text("Thêm nút vào bảng thao tác nhanh")
+                            }
+                            Text("Hoặc kéo thanh thông báo xuống, bấm biểu tượng bút chì và kéo ô QuickShare vào.",
+                                style = MaterialTheme.typography.bodySmall)
                         }
                     },
                     confirmButton = { TextButton(onClick = { settingsOpen = false }) { Text("Đóng") } }
@@ -159,6 +164,31 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleShare(intent)
+        handleTileStart(intent)
+    }
+    /** The Quick Settings tile opens the app when it cannot start sharing itself (permissions, ROM limits). */
+    private fun handleTileStart(intent: Intent) {
+        if (!intent.getBooleanExtra(EXTRA_START_SHARING, false)) return
+        intent.removeExtra(EXTRA_START_SHARING)
+        val state = viewModel.uiState.value
+        if (!state.receiving && !state.discovering) requestSharingPermissions()
+    }
+    @androidx.annotation.RequiresApi(33)
+    private fun requestQuickSettingsTile() {
+        val manager = getSystemService(android.app.StatusBarManager::class.java) ?: return
+        manager.requestAddTileService(
+            android.content.ComponentName(this, me.meocoder.quickshare.service.QuickShareTileService::class.java),
+            getString(R.string.tile_label),
+            android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_share_notification),
+            mainExecutor) { result ->
+            val message = when (result) {
+                android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> "Đã thêm nút QuickShare"
+                android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> "Nút QuickShare đã có sẵn"
+                android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> null
+                else -> "Máy không hỗ trợ thêm tự động. Hãy thêm thủ công từ bảng thao tác nhanh."
+            }
+            if (message != null) android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
     private fun exportLogs(destination: Uri? = null) {
         if (exportingLogs) return
@@ -205,19 +235,10 @@ class MainActivity : ComponentActivity() {
         else viewModel.selectFiles(uris)
     }
     private fun requestSharingPermissions() {
-        val needed = buildList {
-            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
-            if (Build.VERSION.SDK_INT >= 31) {
-                add(Manifest.permission.BLUETOOTH_ADVERTISE)
-                add(Manifest.permission.BLUETOOTH_SCAN)
-                add(Manifest.permission.BLUETOOTH_CONNECT)
-            } else add(Manifest.permission.ACCESS_FINE_LOCATION)
-            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.NEARBY_WIFI_DEVICES)
-            if (Build.VERSION.SDK_INT in 31..32) {
-                add(Manifest.permission.ACCESS_FINE_LOCATION)
-                add(Manifest.permission.ACCESS_COARSE_LOCATION)
-            }
-        }.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
+        val needed = SharingPermissions.missing(this)
         if (needed.isEmpty()) viewModel.start() else permissions.launch(needed.toTypedArray())
+    }
+    companion object {
+        const val EXTRA_START_SHARING = "me.meocoder.quickshare.START_SHARING"
     }
 }
