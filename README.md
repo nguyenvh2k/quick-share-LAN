@@ -1,95 +1,132 @@
 # QuickShare LAN
 
-Ứng dụng Android thử nghiệm cho Vivo X200 Pro mini nội địa, không gọi Google Play Services.
-Triển khai Kotlin riêng; Bada chỉ được tham khảo về kiến trúc và các giới hạn tương thích.
-**Chưa xác nhận tương thích trên Vivo/OriginOS hoặc Quick Share gốc bằng thiết bị thật.**
+An experimental, independent Android client for the Quick Share (formerly Nearby Share)
+protocol. It is built for devices without Google Play Services, primarily the
+China-market Vivo X200 Pro mini, and makes no GMS calls.
 
-## Phạm vi hiện tại
+The implementation is original Kotlin. [Bada](https://github.com/kyujin-cho/Bada) was used
+only as a reference for architecture and interoperability constraints.
 
-- Gửi và nhận tối đa 100 tệp mỗi phiên, khi hai thiết bị ở cùng Wi-Fi/LAN.
-- Tìm và quảng bá thiết bị bằng Android NSD/mDNS.
-- Phát BLE fast-init để đánh thức discovery của một số thiết bị Quick Share; đây không phải truyền tệp qua Bluetooth.
-- UKEY2 P-256, xác nhận mã 4 số, SecureMessage AES-256-CBC + HMAC-SHA256.
-- Đọc/ghi theo luồng, kiểm tra offset/kích thước/sequence và từ chối dữ liệu sai.
-- Foreground service, tiến độ, hủy, giữ CPU trong lúc truyền và dừng khi mất Wi-Fi.
-- Nhận tệp từ menu Chia sẻ của Android hoặc chọn nhiều tệp trong ứng dụng.
-- Android 10+: lưu vào `Download/QuickShare`, chỉ công khai sau khi nhận đủ phiên.
-- Android 9: lưu vào Downloads riêng của ứng dụng để tránh xin quyền truy cập bộ nhớ rộng.
+> **Status:** experimental. Interoperability with stock Quick Share has been verified only
+> for a subset of scenarios (see [Compatibility](#compatibility)). Do not rely on it for
+> important data.
 
-Từ 0.14, app thử thêm socket buộc địa chỉ Wi-Fi và socket mặc định (chỉ khi mạng mặc định
-cũng là Wi-Fi đã chọn), rồi thử Bluetooth Classic RFCOMM nếu thiết bị nhận công bố địa chỉ
-Classic trong TXT `b` hoặc BLE regular advertisement. Đường Bluetooth là thử nghiệm, cần
-quyền Thiết bị ở gần; chưa xác nhận trên tablet thật và có thể chậm hơn LAN đáng kể.
-Không dùng địa chỉ BLE riêng tư làm địa chỉ Classic, không dò theo tên thiết bị.
+## Features
 
-Từ 0.20, phiên gửi khởi tạo qua RFCOMM có thể yêu cầu thiết bị nhận cung cấp
-đường Wi-Fi Direct, dùng Android P2P credential connect (API 29+) để nâng tốc độ
-trước khi gửi tệp. Chưa xác minh trên phần cứng; nếu chưa chuyển được thì giữ
-Bluetooth. Từ 0.21 có thêm bộ nhận BLE FEF3/GATT/Weave và thử tạo group Wi-Fi
-Direct để stock sender chuyển dữ liệu sang Wi-Fi. BLE receiver cần chip hỗ trợ
-extended advertising. Đây là đường thử nghiệm, chưa xác minh với Xiaomi Pad 7 Pro.
-Chưa hỗ trợ nâng đường trước UKEY2 trên các biến thể giao thức yêu cầu bước đó. Xem
-[nghiên cứu và giới hạn liên thông](docs/QUICK_SHARE_INTEROP_RESEARCH.md).
+- Send and receive up to 100 files per session.
+- Discovery and advertising over Android NSD / mDNS on a shared Wi-Fi network.
+- BLE fast-init advertising to wake the discovery of nearby stock Quick Share devices
+  (signalling only; file content never travels over this channel).
+- UKEY2 (P-256) key exchange, 4-digit confirmation code, and SecureMessage
+  (AES-256-CBC + HMAC-SHA256).
+- Streaming reads/writes with strict offset, size and sequence validation.
+- Foreground service with progress, cancellation, CPU wake lock, and automatic stop
+  when Wi-Fi is lost.
+- Accepts files from the Android share sheet or the in-app multi-file picker.
+- Storage: `Download/QuickShare` on Android 10+, published only after the whole session
+  completes; app-specific Downloads on Android 9 (no broad storage permission).
+- Pending MediaStore entries left by a killed process are cleaned up on the next start.
+- Built-in diagnostic log viewer and export (Settings → Debug).
 
-Từ 0.23, nếu offer đã xác thực của stock receiver cho phép bỏ lớp mã hóa Nearby
-trên Wi-Fi Direct, sender thương lượng rõ chế độ này trên nhóm WPA2 có mật khẩu.
-Không tự đổi chế độ khi gặp lỗi giải mã; kênh bootstrap luôn qua UKEY2.
+## Connection strategy
 
-Không có Wi-Fi Direct/hotspot bootstrap để tìm thiết bị hoàn toàn ngoài LAN, liên kết/QR, tài khoản/contacts-only,
-truyền văn bản, chia sẻ thư mục hoặc tiếp tục phiên đã ngắt trong bản này.
-Tệp đã nhận xong phiên vẫn được giữ nếu phía gửi mất kết nối sau xác nhận cuối.
-Nếu tiến trình chết giữa phiên, các hàng MediaStore còn pending được dọn vào lần bật chia sẻ tiếp theo.
+When sending, the app tries transports in this order:
 
-## Chạy trên Vivo X200 Pro mini
+1. **Wi-Fi LAN** — TCP to the address and port advertised over mDNS, using a socket bound
+   to the selected Wi-Fi network. If the receiver also publishes a Bluetooth route, only one
+   short round is attempted (≈3 s), because stock Xiaomi/Samsung receivers advertise a LAN
+   port that silently drops inbound TCP. Peers whose port timed out go straight to
+   Bluetooth for the rest of the session.
+2. **Bluetooth Classic RFCOMM** — only when the receiver publishes its Classic address in
+   the mDNS TXT record `b` or in a regular BLE advertisement. BLE private addresses and
+   device names are never used to guess a Classic address.
+3. **Wi-Fi Direct bandwidth upgrade** — after an RFCOMM session is established, the app
+   requests a Wi-Fi Direct path and joins the receiver's group using the Android P2P
+   credential API (API 29+). If the authenticated offer allows it, Nearby-layer encryption
+   is disabled on the WPA2-protected group; the bootstrap channel always uses UKEY2.
 
-1. Cài APK debug: `app/build/outputs/apk/debug/app-debug.apk`.
-2. Kết nối hai máy vào cùng mạng Wi-Fi; bật Bluetooth để giúp Quick Share gốc xuất hiện.
-3. Mở app, bấm **Bật nhận & tìm thiết bị**. Cho phép thông báo và Bluetooth khi được hỏi.
-   Từ chối Bluetooth vẫn cho phép discovery LAN nhưng có thể không thấy một số máy Quick Share gốc.
-4. Trên thiết bị kia mở Quick Share, chọn chế độ nhận/hiển thị với mọi người.
-5. Chọn tệp và thiết bị nhận. So sánh mã trên hai màn hình rồi đồng ý.
-6. Khi không dùng nữa bấm **Dừng chia sẻ** hoặc dừng từ thông báo.
+For receiving, the app accepts TCP connections over LAN and runs an experimental BLE
+receiver (FEF3 advertisement, GATT/Weave) that can host a Wi-Fi Direct group. The BLE
+receiver requires extended-advertising support.
 
-Nếu OriginOS ngắt phiên khi chuyển nền/tắt màn hình, kiểm tra cài đặt pin và quyền chạy nền
-của ứng dụng trên chính bản ROM đang dùng. Chưa giả định một menu cài đặt cụ thể cho mọi OriginOS.
-Wi-Fi khách/AP isolation hoặc mạng chặn multicast có thể làm discovery thất bại.
-Không có ADB device hay emulator đã cấu hình trong phiên phát triển này.
+See [interoperability research](docs/QUICK_SHARE_INTEROP_RESEARCH.md) for details.
 
-## Build và kiểm thử
+## Compatibility
 
-Yêu cầu JDK 21, Android SDK 36, Gradle Wrapper; bytecode ứng dụng và protocol nhắm Java 11.
-`minSdk=28`, `targetSdk=36`. Cần Internet ở lần build đầu để tải công cụ/dependency.
+| Scenario | Status |
+|---|---|
+| Vivo → Samsung (stock Quick Share) | Working: LAN fails fast, then Bluetooth → Wi-Fi Direct |
+| Vivo → Xiaomi Pad 7 Pro (stock Quick Share) | Data transfer confirmed via Bluetooth → Wi-Fi Direct; end-of-session receipt under investigation |
+| Samsung / Xiaomi → Vivo | **Not working** — the stock sender never opens a connection to the app |
+| PC → Vivo over LAN | Working |
+| Vivo → PC over LAN | Data sent; final receipt not confirmed (last tested on 0.17) |
+
+## Not supported
+
+- Discovery outside a shared LAN (Wi-Fi Direct/hotspot bootstrap).
+- Bandwidth upgrade before UKEY2 on protocol variants that require it.
+- QR / account / contacts-only visibility.
+- Text, links, folders, and resuming interrupted sessions.
+
+Files that completed before a sender disconnects after the final confirmation are kept.
+
+## Getting started
+
+1. Install the debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
+2. Connect both devices to the same Wi-Fi network and enable Bluetooth.
+3. Open the app and turn on the sharing switch next to the device name.
+   Grant notification and Nearby devices permissions. Denying Bluetooth still allows
+   LAN discovery, but some stock devices may not appear.
+4. On the other device, open Quick Share and set visibility to *Everyone*.
+5. Select files and a receiver, compare the confirmation code on both screens, and accept.
+6. Turn the switch off, or tap **Dừng chia sẻ** (Stop sharing) in the notification, when done.
+
+### Troubleshooting
+
+- If OriginOS stops the session in the background or with the screen off, check the
+  battery and background-activity settings for the app on your ROM.
+- Guest Wi-Fi, AP/client isolation, or networks that block multicast can prevent discovery.
+- Enable **Debug · Chi tiết lỗi** in Settings, reproduce the issue, then use
+  **Chia sẻ file log** (Share log file). Logs
+  contain local IP addresses and device details, but never file contents, codes or keys.
+
+## Build and test
+
+Requirements: JDK 21, Android SDK 36, Gradle Wrapper. App and protocol bytecode target
+Java 11. `minSdk=28`, `targetSdk=36`. The first build needs Internet access to download
+dependencies.
 
 ```powershell
-.\gradlew.bat :protocol:test :app:assembleDebug :app:lintDebug
+.\gradlew.bat :protocol:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
 ```
 
-Lõi JVM có các kiểm tra RFC 5869, điểm P-256 không hợp lệ, bản tin bị sửa/replay,
-discovery UTF-8, tên tệp, giới hạn frame, từ chối nhận, file nguồn thiếu dữ liệu và phiên
-truyền mã hóa loopback nhiều tệp (gồm tệp rỗng và tệp 3 MiB).
-Loopback kiểm tra hai đầu dùng lõi này, **không thay thế kiểm thử liên thông với Quick Share gốc**.
-Xem [checklist thiết bị thật](docs/DEVICE_TESTING.md).
+The JVM test suite covers RFC 5869 vectors, invalid P-256 points, tampered/replayed
+messages, UTF-8 discovery records, file-name sanitising, frame limits, rejection flows,
+truncated sources, BLE Weave framing, Wi-Fi Direct handoff, and encrypted loopback
+multi-file transfers (including empty and 3 MiB files).
 
-## Cấu trúc và dependency
+Loopback tests run both ends on this implementation and **do not replace interoperability
+testing against stock Quick Share**. See the [device testing checklist](docs/DEVICE_TESTING.md).
 
-- `protocol/`: Kotlin/JVM, giao thức LAN, mật mã dùng JCA/JCE, socket và executor của JDK.
-  Runtime dependency duy nhất ngoài Kotlin là `protobuf-javalite`.
-- `app/`: Android NSD, BLE advertising, service, MediaStore và giao diện Compose.
-  Bổ sung Coroutines Android; phần AndroidX/Compose giữ từ project ban đầu.
-- Không dùng SDK Nearby/GMS, Retrofit, OkHttp, Hilt hoặc Room.
-- Các lớp sinh từ schema có package `com.google.android.gms.nearby.sharing`;
-  tên package này không có nghĩa là ứng dụng liên kết hoặc gọi GMS.
+## Project structure
 
-Schema Protobuf của Google được giữ nguồn và giấy phép, không tự viết lại định dạng nhị phân.
-Xem [nguồn và giấy phép](THIRD_PARTY_NOTICES.md).
+- `protocol/` — pure Kotlin/JVM: wire protocol, cryptography via JCA/JCE, sockets and JDK
+  executors. The only runtime dependency besides Kotlin is `protobuf-javalite`.
+- `app/` — Android NSD, BLE, Bluetooth, Wi-Fi Direct, foreground service, MediaStore and
+  the Compose UI. Uses Kotlin Coroutines; no Nearby/GMS SDK, Retrofit, OkHttp, Hilt or Room.
 
-## Tài liệu đối chiếu
+Generated protobuf classes live under the `com.google.android.gms.nearby.sharing` package
+because the schemas are kept unmodified; this does not mean the app links to or calls GMS.
+Google's schemas are retained with their original licence notices — see
+[third-party notices](THIRD_PARTY_NOTICES.md).
+
+See [Architecture](docs/ARCHITECTURE.md) for the package map, data flow and suggested
+reading order.
+
+## References
 
 - [Bada architecture](https://github.com/kyujin-cho/Bada/blob/main/docs/architecture.md)
 - [NearDrop protocol notes](https://github.com/grishka/NearDrop/blob/master/PROTOCOL.md)
 - [Google UKEY2](https://github.com/google/ukey2)
+- [Google Nearby Connections](https://github.com/google/nearby)
 - [Android local device transfer](https://developer.android.com/develop/background-work/background-tasks/data-transfer-options)
-
-## Architecture
-
-See [MVVM and protocol walkthrough](docs/ARCHITECTURE.md) for the package map, data flow and reading order.

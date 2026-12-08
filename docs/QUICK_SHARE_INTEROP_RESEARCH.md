@@ -1,91 +1,115 @@
-# Đối chiếu Quick Share — 2026-12-07
+# Quick Share Interoperability Research
 
-Thiết bị người dùng: Vivo V2419A / Android 17 (app target 36), Xiaomi Pad 7 Pro
-quốc tế với Quick Share gốc. Chưa biết phiên bản HyperOS/GMS của tablet.
+_Last updated: 2026-12-08_
 
-## Bằng chứng tại máy người dùng
+**Test devices:** Vivo V2419A (Android 17; app targets SDK 36) and a global Xiaomi Pad 7 Pro
+running stock Quick Share (HyperOS/GMS version unknown). Samsung stock Quick Share was
+also tested as a receiver.
 
-- LAN tới tablet `192.168.120.126:53601` timeout ở cả IPv4/IPv6 với nhiều cách
-  chọn socket. PC `192.168.120.111` dùng Ethernet kết nối được cổng nhận Vivo.
-- Trình duyệt tablet báo `ERR_ADDRESS_UNREACHABLE` khi thử địa chỉ Vivo.
-  Chưa đủ để quy lỗi cho router; chưa có log mạng từ tablet.
-- RFCOMM thực sự gửi được: 1.495.934 byte trong khoảng 9,9 giây, xấp xỉ
-  151 kB/s. Log hiện tại không có bước nâng đường truyền Wi-Fi.
-- Chiều tablet -> Vivo chưa thấy TCP ACCEPT trong các lượt gần đây.
-  Việc thấy tên thiết bị không chứng minh tablet đã mở socket LAN tới Vivo.
+## Field observations
 
-## Nguồn đã kiểm tra
+- **LAN to stock receivers times out.** TCP to the tablet's advertised port
+  (`192.168.120.126:53601`) times out over both IPv4 and IPv6 with every socket strategy
+  tried. A PC on Ethernet (`192.168.120.111`) can reach the Vivo's receiving port, so
+  client-to-client unicast works on this network.
+- The tablet's browser reports `ERR_ADDRESS_UNREACHABLE` for the Vivo's address. This is
+  not sufficient to blame the router; no network capture from the tablet is available.
+- **RFCOMM works.** 1,495,934 bytes in ~9.9 s (≈151 kB/s) before the Wi-Fi Direct upgrade
+  was implemented.
+- **RFCOMM → Wi-Fi Direct works (0.21+).** 2,197,574 bytes written in ~0.35 s on 2462 MHz.
+- **Stock senders never connect to the app.** No `TCP ACCEPT` from the tablet appears in any
+  recent log. Seeing the device name on the tablet does not prove it opened a LAN socket.
+- Stock receivers publish TXT keys `b` (Classic Bluetooth address), `f`, `n` and `IPv4`.
+  The app publishes only `n`.
 
-1. [Bada #256](https://github.com/kyujin-cho/Bada/issues/256): Vivo -> Galaxy
-   kẹt ở RFCOMM khoảng 140 kB/s. GMS có thể tắt tự nâng băng thông, chờ sender
-   gửi UPGRADE_PATH_REQUEST. Mốc PKE đầu tiên không phải dấu hiệu hết cửa sổ
-   nâng đường truyền. Đây là thiếu sót tương ứng được tìm thấy trong app này.
-2. [Google Nearby BWU sequence](https://github.com/google/nearby/blob/main/connections/implementation/bwu_manager.h)
-   và [implementation](https://github.com/google/nearby/blob/main/connections/implementation/bwu_manager.cc):
-   CLIENT_INTRODUCTION trên kênh mới, LAST_WRITE/SAFE_TO_CLOSE trên kênh cũ,
-   lời chào đóng cuối không mã hóa; giữ nguyên crypto context khi đổi kênh.
+## Sources reviewed
+
+1. [Bada #256](https://github.com/kyujin-cho/Bada/issues/256): Vivo → Galaxy stuck on RFCOMM
+   at ~140 kB/s. GMS may disable automatic bandwidth upgrade and wait for the sender to
+   send `UPGRADE_PATH_REQUEST`. The first PKE frame does not close the upgrade window.
+   This matched a gap in this app.
+2. Google Nearby BWU [sequence](https://github.com/google/nearby/blob/main/connections/implementation/bwu_manager.h)
+   and [implementation](https://github.com/google/nearby/blob/main/connections/implementation/bwu_manager.cc):
+   `CLIENT_INTRODUCTION` on the new channel, `LAST_WRITE`/`SAFE_TO_CLOSE` on the old one,
+   a final unencrypted goodbye, and an unchanged crypto context across the switch.
 3. [Android Wi-Fi Direct](https://developer.android.com/develop/connectivity/wifi/wifi-direct):
-   API P2P, quyền Nearby Wi-Fi trên Android 13+, Fine Location tới API 32.
+   P2P APIs, Nearby Wi-Fi permission on Android 13+, Fine Location up to API 32.
 4. [BLE receiver research](https://github.com/martinalderson/rquickshare/blob/feat/ble-receiver-connect-back/docs/BLE_RECEIVER_DISCOVERY.md)
-   và [Bada interop runbook](https://github.com/kyujin-cho/Bada/blob/main/docs/testing/interop-stock-quick-share-android.md):
-   nhận từ stock sender qua BLE cần FEF3 advertisement + GATT/Weave socket;
-   fast-init FE2C đơn lẻ chỉ đánh thức discovery. App tới 0.20 chưa có bộ nhận đó.
-5. [Reddit Pixel Wi-Fi regression](https://www.reddit.com/r/GooglePixel/comments/1p3320u/wifi_drooping_issues_after_installing_quick_share/)
-   và [Google issue 462718926](https://issuetracker.google.com/issues/462718926):
-   có báo cáo thiết bị rời Wi-Fi khi mở Quick Share. Đây là giả thuyết cần kiểm
-   chứng trên tablet, không được coi là đã xác nhận cho Xiaomi Pad 7 Pro.
-6. [Xiaomi xác nhận Pad 7 Pro có Quick Share](https://www.mi.com/uk/support/faq/details/KA-544037/).
+   and the [Bada interop runbook](https://github.com/kyujin-cho/Bada/blob/main/docs/testing/interop-stock-quick-share-android.md):
+   receiving from a stock sender over BLE requires an FEF3 advertisement plus a GATT/Weave
+   socket; an FE2C fast-init advertisement alone only wakes discovery.
+5. [Pixel Wi-Fi regression report](https://www.reddit.com/r/GooglePixel/comments/1p3320u/wifi_drooping_issues_after_installing_quick_share/)
+   and [Google issue 462718926](https://issuetracker.google.com/issues/462718926): devices
+   reportedly leave Wi-Fi when Quick Share opens. Unverified hypothesis for the Xiaomi Pad 7 Pro.
+6. [Xiaomi: Pad 7 Pro supports Quick Share](https://www.mi.com/uk/support/faq/details/KA-544037/).
 
-## Thay đổi 0.20 và giới hạn
+## Version history
 
-Thực hiện độc lập phần **sender RFCOMM -> Wi-Fi Direct**: quảng bá đúng khả năng,
-yêu cầu nâng đường ngay sau phiên mã hóa để việc tạo group chạy song song với
-ghép cặp/xác nhận, giữ các offer trong lúc ghép cặp và xử lý trước khi đọc file
-nguồn. Giữ khóa/thứ tự frame; không tắt mã hóa. Nếu chưa gửi LAST_WRITE mà không
-tham gia được group thì từ chối offer và tiếp tục Bluetooth. Sau LAST_WRITE,
-lỗi chuyển kênh phải dừng phiên, không tự gửi lại dữ liệu.
+### 0.20 — Sender RFCOMM → Wi-Fi Direct
 
-Android dùng credential connect API 29+, không phá group P2P đã có của app khác,
-không log SSID/passphrase, có thời hạn chờ và hủy. Nếu ROM làm rớt Wi-Fi LAN
-trong lúc P2P chuyển mạng thì giữ phiên đang truyền; bộ nhận LAN được dừng sau
-phiên nếu mạng cũ không trở lại. Cần bật lại chia sẻ trên mạng mới.
+- Advertise the correct capabilities and request the upgrade right after the secure channel
+  is established, so group creation overlaps pairing and user confirmation.
+- Queue offers that arrive during pairing and handle them before reading source files.
+- Preserve keys and frame order; never disable encryption implicitly.
+- If the group cannot be joined before `LAST_WRITE`, reject the offer and stay on Bluetooth.
+  After `LAST_WRITE`, a handoff failure aborts the session; data is never resent automatically.
+- Use the credential-connect API (API 29+); never tear down another app's P2P group; never log
+  SSID or passphrase; enforce timeouts and cancellation.
+- If the ROM drops the LAN while switching to P2P, keep the active session and stop the LAN
+  receiver afterwards if the original network does not return.
+- Loopback tests cover encryption order, interleaved PKE, offers during pairing, join failure,
+  and channel loss after `LAST_WRITE`.
 
-Các kiểm thử loopback kiểm tra thứ tự mã hóa, PKE xen kẽ, offer đến trong lúc
-ghép cặp, join thất bại và đứt kênh sau LAST_WRITE. Chưa kiểm thử P2P trên Vivo
-thật; không khẳng định tăng tốc trước khi log có `BWU COMPLETE medium=WIFI_DIRECT`.
-0.20 chưa thêm chiều nhận BLE/GATT; nguyên nhân LAN hiện tại chưa được xác nhận.
+### 0.21 — BLE receiver
 
-## Bổ sung 0.21
+- Connectable FEF3 extended advertisement sharing the mDNS endpoint ID, a GATT advertisement
+  slot, ToPeripheral/FromPeripheral characteristics and CCCD.
+- Per-connection Weave v1 counters and reassembly, bounded queues, serialised notifications
+  with timeouts. Framing follows the [Weave packet spec](https://github.com/google/nearby/blob/main/internal/weave/packet.h).
+- The BLE socket must present a valid `CONNECTION_REQUEST` before a session is reserved;
+  UKEY2, confirmation, consent and storage reuse the existing path.
+- If the stock sender advertises `WIFI_DIRECT`, the receiver hosts a temporary group, sends the
+  offer over the encrypted channel, verifies the client's endpoint on the new TCP connection,
+  and switches channels with the same keys and sequence numbers.
+- No Bada (GPLv3) code is included; reference files downloaded for reading stay in the build
+  directory and are not packaged.
 
-Thêm connectable FEF3 extended advertisement với cùng endpoint ID như mDNS,
-GATT advertisement slot, đặc tính ToPeripheral/FromPeripheral và CCCD. Mỗi kết
-nối có riêng bộ đếm/ghép mảnh Weave v1 và hàng đợi bị chặn kích thước; notification
-đi tuần tự và có timeout. Xử lý control INTRODUCTION và chỉ đưa dữ liệu đúng
-service hash vào WireConnection. Mã ghép mảnh đối chiếu đặc tả
-[Weave packet](https://github.com/google/nearby/blob/main/internal/weave/packet.h).
+### 0.22 / 0.23 — Wi-Fi Direct encryption mode
 
-Socket BLE đi qua kiểm tra CONNECTION_REQUEST rồi mới giữ phiên nhận. UKEY2,
-xác nhận mã, consent và lưu tệp dùng lại đường đã có. Nếu stock sender công bố
-WIFI_DIRECT, Vivo thử tạo group tạm, cung cấp offer trên kênh mã hóa, kiểm tra
-endpoint của client trên TCP mới, rồi đổi kênh giữ nguyên khóa/sequence.
-Không phá group đang được app khác sử dụng. Xóa group/listener/socket khi hủy hoặc
-kết thúc. Hai chiều vẫn cần kiểm thử phần cứng. Không hỗ trợ biến thể nâng đường
-plaintext trước UKEY2 và không hứa tốc độ Wi-Fi nếu peer từ chối offer.
+The 0.22 log (23:06:59) showed `canDisableEncryption=true` in the offer received over the
+encrypted RFCOMM channel, while 0.22 asked to keep Nearby encryption. After a successful
+handoff the tablet sent plaintext `KEEP_ALIVE` frames while the app kept sending encrypted
+frames — the whole channel's mode was mismatched.
 
-Không chép mã Bada (GPLv3) vào app; các file tham khảo tải để đọc nằm trong
-thư mục build và không đóng gói. Mã triển khai dựa trên giao thức/API công khai.
+0.23 confirms the capability in `CLIENT_INTRODUCTION` and switches to link-encrypted mode only
+after `LAST_WRITE`/`SAFE_TO_CLOSE` on the newly joined, WPA2-protected group created from
+authenticated credentials. If the offer does not allow it, Nearby encryption is kept. The mode
+is never inferred from received plaintext frames, and plaintext ACKs outside the negotiated
+mode are never treated as receipts.
 
-## Kết quả 0.22 và sửa 0.23
+### Unreleased (after 0.26) — Fast LAN fallback
 
-Log 23:06:59 ghi `canDisableEncryption=true` trong offer được nhận qua kênh
-RFCOMM mã hóa, nhưng 0.22 yêu cầu giữ Nearby crypto. Sau handoff thành công,
-tablet gửi KEEP_ALIVE plaintext liên tục, trong khi app vẫn gửi frame mã hóa.
-Không còn là trường hợp một frame đóng phiên bị xen kẽ: mode của cả kênh bị lệch.
+Logs showed every send to Xiaomi/Samsung spending ~24 s on six 4-second LAN attempts before
+falling back to Bluetooth. When the peer publishes a Bluetooth route, the app now tries a
+single 1.5-second round on at most two addresses and remembers peers whose port timed out.
+Sending to Samsung was confirmed working after this change.
 
-0.23 xác nhận capability qua CLIENT_INTRODUCTION và chỉ đổi sang link-encrypted
-mode sau LAST_WRITE/SAFE_TO_CLOSE trên nhóm Wi-Fi Direct mới được thiết lập bằng
-credential đã xác thực. Wi-Fi Direct dùng WPA2/passphrase; frame trên socket mới
-không bọc SecureMessage khi cả hai phía đã thương lượng như vậy. Nếu offer không
-cho phép, giữ Nearby encryption. Không suy ra mode từ frame plaintext nhận được;
-plaintext ACK ngoài mode đã thương lượng vẫn không được coi là receipt.
-Kiểm thử cả hai mode, giữ hàng đợi PKE, nhiều keepalive và xác nhận cuối phiên.
+## Open problem: receiving from stock senders
+
+Stock Xiaomi/Samsung devices bootstrap over Bluetooth RFCOMM and then upgrade to Wi-Fi
+Direct; they do not use LAN. As a receiver, the app currently offers:
+
+- mDNS without TXT `b`,
+- a BLE FEF3/GATT receiver (logs show the central connecting, negotiating MTU 517 and
+  disconnecting after ~2 s without reading the slot or subscribing),
+- no RFCOMM server.
+
+Android does not expose the device's own Bluetooth address to regular apps, so the app
+cannot publish TXT `b` automatically. Proposed next steps:
+
+1. Run an insecure RFCOMM server on the `NearbySharing` service UUID.
+2. Let the user enter the device's Bluetooth address (Settings → About phone → Status) and
+   publish it in TXT `b` and the BLE advertisement.
+3. Allow the receiver to host a Wi-Fi Direct upgrade on RFCOMM sessions (currently BLE only).
+4. Inspect the GATT service from an independent central (e.g. nRF Connect) to understand
+   why the stock sender disconnects.
