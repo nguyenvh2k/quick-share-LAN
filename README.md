@@ -14,10 +14,12 @@ Google Play Services. Written in Kotlin; no GMS calls.
 
 | Direction | Status |
 |---|---|
-| Vivo ↔ Samsung (stock Quick Share) | Working |
-| Vivo ↔ PC | Working |
-| Vivo → Xiaomi Pad 7 Pro | Files transferred; final receipt under investigation |
-| Xiaomi Pad 7 Pro → Vivo | Not working |
+| Vivo x200 Promini ↔ Samsung S22 (stock Quick Share) | Working |
+| Vivo x200 Promini ↔ PC (stock Quick Share) | Working |
+| Oppo Find X8 Ultra ↔ PC (stock Quick Share) | Working |
+| Vivo X200 Promini ↔ Redmi Note 10T (stock Quick Share) | Working |
+| Vivo X200 Promini → Xiaomi Pad 7 Pro (stock Quick Share) | Files transferred; final receipt under investigation |
+| Xiaomi Pad 7 Pro → Vivo X200 Promini | Not working |
 
 ## Usage
 
